@@ -1,0 +1,1352 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<style>html{-webkit-text-size-adjust:100%}body{margin:0;font-size:14px}img{max-width:100%}</style>
+<title>T250X Dash</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#0c1115">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Barlow:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* Layout: single-column instrument cluster — shift lights, tach arc with speed in the hub, sensor tiles, bottom tab bar. Dark-first by choice (riding dash). */
+:root{
+  color-scheme: dark;
+  --ground:#0c1115;
+  --panel:#141b21;
+  --panel-2:#1a232b;
+  --line:#26323c;
+  --ink:#e9eef1;
+  --muted:#8698a5;
+  --amber:#f3a43b;
+  --amber-dim:#5a4122;
+  --red:#ff5257;
+  --ok:#43c98b;
+  --warn:#ffc44d;
+  --cool:#6db7e8;
+  --f-display:"Chakra Petch", "Rajdhani", "Arial Narrow", system-ui, sans-serif;
+  --f-body:"Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+html,body{height:100%}
+body{background:var(--ground);color:var(--ink);font-family:var(--f-body);font-size:15px;-webkit-tap-highlight-color:transparent}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--ground)}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+
+.app{max-width:560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 calc(84px + env(safe-area-inset-bottom,0px))}
+
+/* header */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--ground);display:flex;align-items:center;gap:10px;padding-block:12px 10px}
+.brand{font-family:var(--f-display);font-weight:700;font-size:19px;letter-spacing:.04em}
+.brand span{color:var(--amber)}
+.brand,.top .btn{white-space:nowrap}
+@media (max-width:400px){.brand span{display:none}.top{gap:8px}}
+.pill{font-family:var(--f-display);font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;padding:4px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.pill[data-s="demo"]{color:var(--amber);border-color:var(--amber-dim)}
+.pill[data-s="live"]{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+.pill[data-s="busy"]{color:var(--warn)}
+.pill[data-s="off"]{color:var(--muted)}
+.spacer{flex:1}
+.btn{border:1px solid var(--line);background:var(--panel-2);border-radius:10px;padding:9px 14px;font-weight:600;font-size:14px}
+.btn.primary{background:var(--amber);border-color:var(--amber);color:#1b1206}
+.btn.danger{border-color:color-mix(in srgb,var(--red) 50%,transparent);color:var(--red);background:transparent}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{padding:6px 11px;font-size:13px}
+
+.banner{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.45;color:var(--muted);display:flex;gap:10px;align-items:flex-start}
+.banner b{color:var(--ink)}
+.banner.warn{border-color:color-mix(in srgb,var(--red) 55%,transparent);background:color-mix(in srgb,var(--red) 12%,var(--panel));color:var(--ink)}
+.banner.info{border-color:var(--amber-dim)}
+.banner .x{margin-left:auto;background:none;border:0;color:var(--muted);font-size:18px;line-height:1;padding:0 2px}
+
+/* views */
+.view{display:flex;flex-direction:column;gap:14px}
+
+/* shift lights */
+.shift{display:flex;gap:6px;justify-content:center;padding-top:4px}
+.led{width:26px;height:8px;border-radius:3px;background:var(--panel-2);border:1px solid var(--line);transition:background .08s}
+.led.on.g{background:var(--ok);border-color:var(--ok)}
+.led.on.y{background:var(--warn);border-color:var(--warn)}
+.led.on.r{background:var(--red);border-color:var(--red)}
+.shift.flash .led{animation:flash .18s steps(1) infinite}
+@keyframes flash{50%{background:var(--panel-2);border-color:var(--line)}}
+
+/* gauge */
+.gauge{position:relative;width:100%;max-width:420px;margin:0 auto}
+.gauge svg{display:block;width:100%;height:auto}
+.g-track{fill:none;stroke:var(--panel-2);stroke-width:14;stroke-linecap:butt}
+.g-red{fill:none;stroke:color-mix(in srgb,var(--red) 45%,var(--panel-2));stroke-width:14}
+.g-val{fill:none;stroke:var(--amber);stroke-width:14;transition:stroke .2s}
+.g-val.hot{stroke:var(--red)}
+.tick{stroke:var(--muted);stroke-width:2}
+.tick.minor{stroke:var(--line);stroke-width:1.5}
+.tick.red{stroke:var(--red)}
+.tlabel{fill:var(--muted);font-family:var(--f-display);font-size:14px;font-weight:600;text-anchor:middle;dominant-baseline:middle}
+.tlabel.red{fill:var(--red)}
+.hub-spd{fill:var(--ink);font-family:var(--f-display);font-weight:700;font-size:70px;text-anchor:middle;font-variant-numeric:tabular-nums}
+.hub-unit{fill:var(--muted);font-family:var(--f-display);font-size:13px;letter-spacing:.18em;text-anchor:middle}
+.hub-rpm{fill:var(--amber);font-family:var(--f-display);font-weight:600;font-size:22px;text-anchor:middle;font-variant-numeric:tabular-nums}
+.hub-rpm.hot{fill:var(--red)}
+.x1000{fill:var(--muted);font-family:var(--f-display);font-size:10px;letter-spacing:.14em;text-anchor:middle}
+
+/* tiles */
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media (min-width:480px){.tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px 11px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.tile .lbl{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .val{font-family:var(--f-display);font-weight:600;font-size:28px;line-height:1.05;font-variant-numeric:tabular-nums;display:flex;align-items:baseline;gap:4px}
+.tile .val small{font-size:13px;color:var(--muted);font-weight:500}
+.bar{height:4px;border-radius:2px;background:var(--panel-2);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--muted);transition:width .25s}
+.tile[data-st="ok"] .bar i{background:var(--ok)}
+.tile[data-st="cold"] .bar i{background:var(--cool)}
+.tile[data-st="warn"] .bar i{background:var(--warn)}
+.tile[data-st="bad"]{border-color:color-mix(in srgb,var(--red) 60%,transparent)}
+.tile[data-st="bad"] .bar i{background:var(--red)}
+.tile[data-st="bad"] .val{color:var(--red)}
+.tile .note{font-size:12px;color:var(--muted);min-height:1.2em}
+.tile[data-st="na"] .val{color:var(--muted)}
+
+/* cards */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card h2{margin:0;font-family:var(--f-display);font-size:16px;font-weight:600;letter-spacing:.03em;text-wrap:balance}
+.card p{margin:0;color:var(--muted);line-height:1.5;font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stat .k{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.stat .v{font-family:var(--f-display);font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.stat .v small{font-size:12px;color:var(--muted);font-weight:500}
+canvas{display:block;width:100%;height:170px}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.rides{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.rides li{display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2);font-size:13px}
+.rides .d{font-weight:600}
+.rides .m{color:var(--muted);font-variant-numeric:tabular-nums}
+.rides .r{grid-row:span 2;align-self:center;font-family:var(--f-display);font-size:18px;font-weight:600}
+.empty{color:var(--muted);font-size:13.5px;padding:6px 0}
+
+.dtc{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none}
+.dtc li{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--panel-2);border:1px solid var(--line)}
+.dtc .code{font-family:var(--f-display);font-weight:700;font-size:18px;color:var(--warn);min-width:62px}
+.dtc .desc{font-size:13.5px;line-height:1.4}
+.dtc .tag{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.ok-state{display:flex;gap:10px;align-items:center;color:var(--ok);font-weight:600}
+.confirm{border:1px solid color-mix(in srgb,var(--red) 50%,transparent);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;background:color-mix(in srgb,var(--red) 8%,var(--panel))}
+.confirm p{color:var(--ink)}
+
+/* settings */
+.field{display:grid;grid-template-columns:1fr 130px;gap:10px;align-items:center}
+.field label{font-size:14px}
+.field label small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.field input,.field select{width:100%;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-variant-numeric:tabular-nums}
+ol.steps{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:14px;line-height:1.45}
+ol.steps b{color:var(--ink);font-weight:600}
+.console{font-family:var(--f-mono);font-size:12px;line-height:1.5;background:#080b0e;border:1px solid var(--line);border-radius:10px;padding:10px;height:180px;overflow:auto;white-space:pre-wrap;word-break:break-all;color:var(--muted)}
+.console .o{color:var(--amber)}
+.console .i{color:var(--ink)}
+.console .e{color:var(--red)}
+.cmdrow{display:flex;gap:8px}
+.cmdrow input{flex:1;min-width:0;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-family:var(--f-mono);font-size:13px;text-transform:uppercase}
+.pidlist{display:flex;flex-wrap:wrap;gap:6px}
+.pidlist span{font-family:var(--f-mono);font-size:11.5px;padding:3px 7px;border-radius:6px;border:1px solid var(--line);color:var(--muted)}
+.pidlist span.y{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+
+/* bottom nav */
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:color-mix(in srgb,var(--ground) 92%,transparent);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+.nav-in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
+.nav button{background:none;border:0;padding:10px 4px 9px;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:.04em}
+.nav button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav button[aria-selected="true"]{color:var(--amber)}
+.nav .dot{position:relative}
+.nav .dot[data-n]::after{content:attr(data-n);position:absolute;top:-4px;right:-9px;background:var(--warn);color:#1b1206;font-size:10px;border-radius:999px;padding:0 5px;line-height:15px}
+
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%) translateY(10px);opacity:0;pointer-events:none;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:13.5px;max-width:min(92vw,460px);transition:opacity .2s,transform .2s;z-index:8;line-height:1.4}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.rec{color:var(--red);font-family:var(--f-display);font-size:12px;font-weight:600;letter-spacing:.1em;display:inline-flex;align-items:center;gap:6px}
+.rec::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--red);animation:pulse 1.2s infinite}
+@keyframes pulse{50%{opacity:.25}}
+/* trip strip */
+.trip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.trip>div{padding:8px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.trip>div+div{border-left:1px solid var(--line)}
+.trip .k{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600;white-space:nowrap}
+.trip .v{font-family:var(--f-display);font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* map + lists */
+canvas.map{height:300px;border-radius:10px;background:var(--panel-2)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted)}
+.meta b{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.list li{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel-2);font-size:13.5px}
+.list .grow{flex:1;min-width:0}
+.list .t{font-weight:600}
+.list .s{color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums}
+.chip{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:600;padding:3px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.chip.in{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 40%,transparent)}
+.chip.home{color:var(--amber);border-color:var(--amber-dim)}
+.iconbtn{background:none;border:1px solid var(--line);border-radius:8px;color:var(--muted);width:32px;height:32px;display:grid;place-items:center;font-size:17px;line-height:1;flex:none}
+.inline{display:flex;gap:8px;flex-wrap:wrap}
+.inline input,.inline select{background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;min-width:0}
+.inline input[type="text"]{flex:1 1 140px}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px}
+.switch small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.switch input[type="checkbox"]{width:22px;height:22px;accent-color:var(--amber);flex:none}
+.rides li[data-i]{cursor:pointer}
+.rides li[data-i]:hover{border-color:var(--amber-dim)}
+
+/* odometer + service */
+.odo{font-family:var(--f-display);font-size:34px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:.04em;line-height:1}
+.odo small{font-size:14px;color:var(--muted);font-weight:500;letter-spacing:0}
+.svc li{flex-direction:column;align-items:stretch;gap:8px}
+.svc .hd{display:flex;align-items:center;gap:10px}
+.svc .nums{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.svc label{font-size:11.5px;color:var(--muted);display:flex;flex-direction:column;gap:3px}
+.svc input{background:var(--ground);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-variant-numeric:tabular-nums;width:100%}
+.svc .left{font-family:var(--f-display);font-weight:600;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.svc li[data-st="due"]{border-color:color-mix(in srgb,var(--red) 60%,transparent)}
+.svc li[data-st="due"] .left{color:var(--red)}
+.svc li[data-st="soon"] .left{color:var(--warn)}
+.svc li[data-st="ok"] .bar i{background:var(--ok)}
+.svc li[data-st="soon"] .bar i{background:var(--warn)}
+.svc li[data-st="due"] .bar i{background:var(--red)}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">T250X <span>DASH</span></div>
+    <span class="pill" id="status" data-s="demo">Demo</span>
+    <span class="rec" id="recChip" hidden>REC</span>
+    <div class="spacer"></div>
+    <button class="btn primary sm" id="connectBtn">Sambung OBD</button>
+  </header>
+
+  <!-- DASH -->
+  <section class="view" id="v-dash">
+    <div class="banner info" id="demoBanner">
+      <div><b>Mod demo.</b> Nombor di skrin ni data contoh yang disimulasi, bukan dari motor kau. Untuk data sebenar, tekan <b>Sambung OBD</b> (perlu adapter ELM327) atau buka tab <b>Peta</b> → <b>Guna GPS sebenar</b>.</div>
+      <button class="x" aria-label="Tutup" id="demoBannerX">×</button>
+    </div>
+    <div class="banner warn" id="alertBanner" hidden></div>
+    <div class="banner info" id="svcBanner" hidden></div>
+
+    <div class="shift" id="shift" aria-hidden="true"></div>
+    <div class="gauge">
+      <svg id="gaugeSvg" viewBox="0 0 300 250" role="img" aria-label="Meter RPM dan kelajuan">
+        <path id="gTrack" class="g-track"/>
+        <path id="gRed" class="g-red"/>
+        <path id="gVal" class="g-val" pathLength="1000" stroke-dasharray="0 1000"/>
+        <g id="gTicks"></g>
+        <text class="hub-spd" x="150" y="150" id="spdTxt">0</text>
+        <text class="hub-unit" x="150" y="172">KM/J</text>
+        <text class="hub-rpm" x="150" y="214" id="rpmTxt">0</text>
+        <text class="x1000" x="150" y="232">RPM</text>
+      </svg>
+    </div>
+
+    <div class="trip">
+      <div><span class="k">Ride</span><span class="v" id="tripRide">—</span></div>
+      <div><span class="k">Odometer</span><span class="v" id="tripOdo">—</span></div>
+      <div><span class="k" id="tripHomeK">Dari rumah</span><span class="v" id="tripHome">—</span></div>
+    </div>
+
+    <div class="tiles">
+      <div class="tile" id="t-coolant"><div class="lbl">Suhu enjin</div><div class="val"><span>—</span><small>°C</small></div><div class="bar"><i></i></div><div class="note"></div></div>
+      <div class="tile" id="t-volt"><div class="lbl">Bateri</div><div class="val"><span>—</span><small>V</small></div><div class="bar"><i></i></div><div class="note"></div></div>
+      <div class="tile" id="t-throttle"><div class="lbl">Throttle</div><div class="val"><span>—</span><small>%</small></div><div class="bar"><i></i></div><div class="note"></div></div>
+      <div class="tile" id="t-load"><div class="lbl">Beban enjin</div><div class="val"><span>—</span><small>%</small></div><div class="bar"><i></i></div><div class="note"></div></div>
+      <div class="tile" id="t-iat"><div class="lbl">Suhu udara masuk</div><div class="val"><span>—</span><small>°C</small></div><div class="bar"><i></i></div><div class="note"></div></div>
+      <div class="tile" id="t-gear"><div class="lbl">Gear (anggaran)</div><div class="val"><span>—</span><small></small></div><div class="bar"><i></i></div><div class="note">Kira dari RPM ÷ laju</div></div>
+    </div>
+  </section>
+
+  <!-- MAP / GEOFENCE -->
+  <section class="view" id="v-map" hidden>
+    <div class="card">
+      <div class="row"><h2 id="mapTitle">Laluan sekarang</h2><div class="spacer"></div><button class="btn sm" id="mapLive" hidden>Kembali ke live</button></div>
+      <canvas id="map" class="map" aria-label="Peta laluan dan zon"></canvas>
+      <div class="meta" id="mapMeta"></div>
+      <div class="row"><button class="btn primary sm" id="gpsBtn">Hidupkan GPS</button><span class="empty" id="gpsNote"></span></div>
+      <p>GPS jalan selagi app terbuka dan skrin hidup (app jaga skrin supaya tak padam). Kalau tukar ke app lain, rakaman laluan berhenti sekejap.</p>
+    </div>
+    <div class="card">
+      <div class="row"><h2>Zon</h2><div class="spacer"></div><span class="empty" id="zoneMode"></span></div>
+      <ul class="list" id="zoneList"></ul>
+      <div class="row"><button class="btn sm" id="setHome">Tetapkan Rumah di lokasi sekarang</button></div>
+      <form class="inline" id="zoneForm">
+        <input type="text" id="zoneName" placeholder="Nama zon (cth: Tempat kerja)" aria-label="Nama zon" maxlength="30">
+        <select id="zoneR" aria-label="Jejari zon">
+          <option value="100">100 m</option><option value="200">200 m</option><option value="300" selected>300 m</option><option value="500">500 m</option><option value="1000">1 km</option><option value="2000">2 km</option>
+        </select>
+        <button class="btn sm" type="submit">Tambah di sini</button>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Amaran &amp; auto rakam</h2>
+      <label class="switch" for="autoRec"><span>Auto rakam ride<small>Mula rakam bila keluar zon Rumah, simpan bila masuk balik.</small></span><input type="checkbox" id="autoRec"></label>
+      <div class="field"><label for="farKm">Amaran jauh dari rumah<small>km — 0 untuk tutup</small></label><input id="farKm" type="number" inputmode="decimal" min="0" max="2000" step="1"></div>
+    </div>
+    <div class="card">
+      <h2>Peristiwa zon</h2>
+      <ul class="list" id="events"></ul>
+    </div>
+  </section>
+
+  <!-- RIDE LOG -->
+  <section class="view" id="v-log" hidden>
+    <div class="card">
+      <h2>Odometer &amp; servis</h2>
+      <div class="odo"><span id="odoVal">0</span> <small>km</small></div>
+      <form class="inline" id="odoForm">
+        <input type="number" id="odoIn" inputmode="numeric" min="0" max="999999" placeholder="Bacaan odometer motor" aria-label="Bacaan odometer motor" style="flex:1 1 160px">
+        <button class="btn sm" type="submit">Kemas kini</button>
+      </form>
+      <p>Odometer app bertambah sendiri ikut GPS atau data laju OBD (mod demo tak dikira). Samakan dengan meter motor sekali-sekala. Jarak servis di bawah ialah anggaran biasa; ubah ikut buku manual T250X.</p>
+      <ul class="list svc" id="svcList"></ul>
+    </div>
+    <div class="card">
+      <div class="row"><h2>Ride sekarang</h2><div class="spacer"></div>
+        <button class="btn primary sm" id="recBtn">Mula rakam</button>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="k">Masa</div><div class="v" id="s-time">0:00</div></div>
+        <div class="stat"><div class="k">Jarak</div><div class="v"><span id="s-dist">0.0</span> <small>km</small></div></div>
+        <div class="stat"><div class="k">Purata</div><div class="v"><span id="s-avg">0</span> <small>km/j</small></div></div>
+        <div class="stat"><div class="k">Laju max</div><div class="v"><span id="s-maxs">0</span> <small>km/j</small></div></div>
+        <div class="stat"><div class="k">RPM max</div><div class="v" id="s-maxr">0</div></div>
+        <div class="stat"><div class="k">Suhu max</div><div class="v"><span id="s-maxt">—</span> <small>°C</small></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row"><h2>3 minit terakhir</h2><div class="spacer"></div>
+        <div class="legend"><span><i style="background:var(--amber)"></i>RPM</span><span><i style="background:var(--cool)"></i>Laju</span><span><i style="background:var(--red)"></i>Suhu</span></div>
+      </div>
+      <canvas id="chart" aria-label="Graf RPM, laju dan suhu"></canvas>
+    </div>
+    <div class="card">
+      <div class="row"><h2>Ride tersimpan</h2><div class="spacer"></div><button class="btn sm" id="copyCsv" disabled>Salin CSV ride terakhir</button></div>
+      <ul class="rides" id="rides"></ul>
+    </div>
+  </section>
+
+  <!-- DTC -->
+  <section class="view" id="v-dtc" hidden>
+    <div class="card">
+      <div class="row"><h2>Kod kerosakan (lampu enjin)</h2></div>
+      <p>Imbas ECU untuk kod kerosakan yang tersimpan. Membaca kod tak mengubah apa-apa pada motor.</p>
+      <div class="row"><button class="btn primary" id="scanDtc">Imbas kod</button><span class="empty" id="dtcTime"></span></div>
+      <div id="dtcOut"></div>
+    </div>
+    <div class="card">
+      <h2>Padam kod</h2>
+      <p>Padam kod akan matikan lampu enjin, tapi masalah asal masih ada kalau belum dibaiki. Elakkan kalau motor masih dalam waranti dan belum dibawa ke servis.</p>
+      <div class="row"><button class="btn danger" id="clearDtc">Padam kod…</button></div>
+      <div class="confirm" id="clearConfirm" hidden>
+        <p><b>Padam semua kod kerosakan?</b> Data diagnostik dalam ECU (freeze frame) juga akan hilang dan tak boleh dikembalikan.</p>
+        <div class="row"><button class="btn danger" id="clearYes">Ya, padam</button><button class="btn" id="clearNo">Batal</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="view" id="v-set" hidden>
+    <div class="card">
+      <h2>Cara sambung ke motor</h2>
+      <ol class="steps">
+        <li>Buka seat, cari <b>soket diagnostik</b> motor dan pasang kabel <b>JF327</b>.</li>
+        <li>Cucuk adapter <b>ELM327 BLE</b> (Bluetooth 4.0) ke hujung kabel.</li>
+        <li>Pusing kunci ke <b>ON</b>. Enjin tak perlu hidup untuk test.</li>
+        <li>Hidupkan Bluetooth phone, tekan <b>Sambung OBD</b>, pilih peranti (nama biasanya <b>OBDII</b>, <b>Vlink</b>, <b>IOS-Vlink</b> atau <b>V-LINK</b>).</li>
+        <li>Kalau keluar "tak dapat sambung ECU", cuba tukar <b>Protokol</b> di bawah ke ISO 14230 fast init.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h2>Tetapan</h2>
+      <div class="field"><label for="protocol">Protokol<small>Auto dulu. Motor selalunya guna K-line (ISO 14230).</small></label>
+        <select id="protocol">
+          <option value="0">Auto</option>
+          <option value="5">ISO 14230 fast init</option>
+          <option value="4">ISO 14230 5-baud</option>
+          <option value="3">ISO 9141-2</option>
+          <option value="6">CAN 11-bit 500k</option>
+          <option value="8">CAN 11-bit 250k</option>
+        </select></div>
+      <div class="field"><label for="redline">Redline<small>RPM mula zon merah (ikut tachometer motor)</small></label><input id="redline" type="number" inputmode="numeric" step="250" min="4000" max="14000"></div>
+      <div class="field"><label for="gaugeMax">Skala max meter<small>RPM hujung meter</small></label><input id="gaugeMax" type="number" inputmode="numeric" step="1000" min="6000" max="16000"></div>
+      <div class="field"><label for="tempWarn">Amaran suhu<small>°C — amaran bila enjin melebihi ini</small></label><input id="tempWarn" type="number" inputmode="numeric" min="80" max="130"></div>
+      <div class="field"><label for="voltWarn">Amaran bateri<small>Volt — amaran bila kurang ini</small></label><input id="voltWarn" type="number" inputmode="decimal" step="0.1" min="10" max="14"></div>
+    </div>
+    <div class="card">
+      <div class="row"><h2>Data yang ECU sokong</h2><div class="spacer"></div><button class="btn sm" id="scanPids">Imbas</button></div>
+      <div class="pidlist" id="pidList"><span>Belum diimbas. Perlu sambung OBD dulu.</span></div>
+    </div>
+    <div class="card">
+      <div class="row"><h2>Konsol (untuk test)</h2><div class="spacer"></div><button class="btn sm" id="copyLog">Salin log</button></div>
+      <p>Tunjuk arahan yang dihantar ke adapter dan jawapan ECU. Kalau ada masalah, salin log ni dan hantar pada aku.</p>
+      <div class="console" id="console" aria-live="polite"></div>
+      <form class="cmdrow" id="cmdForm"><input id="cmdIn" placeholder="cth: 010C atau ATRV" autocomplete="off" aria-label="Arahan manual"><button class="btn sm" type="submit">Hantar</button></form>
+    </div>
+  </section>
+</div>
+
+<nav class="nav" aria-label="Menu">
+  <div class="nav-in" role="tablist">
+    <button role="tab" aria-selected="true" data-v="dash"><svg viewBox="0 0 24 24"><path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/><circle cx="12" cy="16" r="1.2"/></svg>Dash</button>
+    <button role="tab" aria-selected="false" data-v="map"><svg viewBox="0 0 24 24"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></svg>Peta</button>
+    <button role="tab" aria-selected="false" data-v="log"><svg viewBox="0 0 24 24"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 15l4-5 3 3 5-6"/></svg>Ride log</button>
+    <button role="tab" aria-selected="false" data-v="dtc"><span class="dot" id="dtcDot"><svg viewBox="0 0 24 24"><path d="M5 17h14l-2-7H7z"/><path d="M9 10V7h6v3"/><path d="M3 13h2M19 13h2"/></svg></span>Kod rosak</button>
+    <button role="tab" aria-selected="false" data-v="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg>Tetapan</button>
+  </div>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(() => {
+"use strict";
+const $ = s => document.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/* ---------- storage (best-effort) ---------- */
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+
+/* ---------- settings ---------- */
+const DEF = { protocol:"0", redline:9500, gaugeMax:11000, tempWarn:105, voltWarn:12.2 };
+const S = Object.assign({}, DEF, store.get("t250x_settings", {}));
+["protocol","redline","gaugeMax","tempWarn","voltWarn"].forEach(k => {
+  const el = $("#"+k); el.value = S[k];
+  el.addEventListener("change", () => {
+    S[k] = k === "protocol" ? el.value : parseFloat(el.value) || DEF[k];
+    if (S.redline >= S.gaugeMax) S.gaugeMax = Math.ceil((S.redline + 1000)/1000)*1000, $("#gaugeMax").value = S.gaugeMax;
+    store.set("t250x_settings", S);
+    if (k === "redline" || k === "gaugeMax") buildGauge();
+  });
+});
+
+/* ---------- live state ---------- */
+const live = { rpm:0, speed:0, coolant:null, volt:null, throttle:null, load:null, iat:null };
+let mode = "demo"; // demo | ble | off
+const history = []; // last 180 s: {rpm, spd, temp}
+const gps = { on:false, demo:false, fix:null, acc:null, watch:null, last:null };
+let gpsDeltaKm = 0;          // GPS distance gathered since the last 1 s tick
+let routeLive = [];          // this session's track
+let mapRide = null;          // saved ride being shown on the map (null = live)
+let booting = true;          // silences toasts while the demo warms up
+const odo = Object.assign({ km:0, set:false }, store.get("t250x_odo", {}));
+let odoDirty = 0;
+
+/* ---------- tabs ---------- */
+const tabs = document.querySelectorAll(".nav button");
+tabs.forEach(b => b.addEventListener("click", () => showView(b.dataset.v)));
+function showView(v){
+  tabs.forEach(b => b.setAttribute("aria-selected", b.dataset.v === v));
+  ["dash","map","log","dtc","set"].forEach(x => $("#v-"+x).hidden = x !== v);
+  if (v === "log") drawChart();
+  if (v === "map") drawMap();
+  window.scrollTo(0,0);
+}
+
+/* ---------- toast ---------- */
+let toastT;
+function toast(msg, ms=3200){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"), ms); }
+
+/* ---------- gauge ---------- */
+const CX=150, CY=150, R=118;
+const pt = (deg, r=R) => { const a = deg*Math.PI/180; return [CX + r*Math.cos(a), CY - r*Math.sin(a)]; };
+const degOf = f => 225 - 270*f;
+function arc(f0, f1, r=R){
+  const [x0,y0]=pt(degOf(f0),r), [x1,y1]=pt(degOf(f1),r);
+  const large = (f1-f0)*270 > 180 ? 1 : 0;
+  return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${large} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+}
+function buildGauge(){
+  $("#gTrack").setAttribute("d", arc(0,1));
+  $("#gVal").setAttribute("d", arc(0,1));
+  const fr = clamp(S.redline/S.gaugeMax, 0, 1);
+  $("#gRed").setAttribute("d", arc(fr,1));
+  let g = "";
+  for (let v=0; v<=S.gaugeMax; v+=500){
+    const f=v/S.gaugeMax, major = v%1000===0, red = v>=S.redline;
+    const [x0,y0]=pt(degOf(f), R-10), [x1,y1]=pt(degOf(f), R-(major?22:16));
+    g += `<line class="tick ${major?"":"minor"} ${red&&major?"red":""}" x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}"/>`;
+    if (major){ const [lx,ly]=pt(degOf(f), R-34); g += `<text class="tlabel ${red?"red":""}" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}">${v/1000}</text>`; }
+  }
+  $("#gTicks").innerHTML = g;
+}
+buildGauge();
+const shiftEl = $("#shift");
+const LEDS = 8;
+for (let i=0;i<LEDS;i++){ const d=document.createElement("div"); d.className="led "+(i<3?"g":i<6?"y":"r"); shiftEl.appendChild(d); }
+
+/* ---------- tiles ---------- */
+function setTile(id, val, digits, frac, st, note){
+  const t = $("#t-"+id);
+  t.querySelector(".val span").textContent = val==null ? "—" : (typeof val === "number" ? val.toFixed(digits) : val);
+  t.querySelector(".bar i").style.width = (val==null?0:clamp(frac,0,1)*100)+"%";
+  t.dataset.st = val==null ? "na" : st;
+  if (note !== undefined) t.querySelector(".note").textContent = note;
+}
+
+/* ---------- render loop ---------- */
+let shownRpm = 0;
+const RATIO=[0,7.2,10.4,13.3,15.9,18.2,20.3]; // km/j per 1000 rpm (anggaran untuk demo & gear)
+function gearGuess(){
+  if (live.speed < 4 || live.rpm < 1800) return live.speed < 4 ? "N" : null;
+  const k = live.speed / (live.rpm/1000);
+  let best=1, d=1e9; for (let g=1; g<=6; g++){ const e=Math.abs(RATIO[g]-k); if(e<d){d=e;best=g;} }
+  return d < 1.6 ? best : null;
+}
+function render(){
+  shownRpm += (live.rpm - shownRpm)*0.35;
+  const f = clamp(shownRpm/S.gaugeMax, 0, 1);
+  const hot = live.rpm >= S.redline;
+  const gv = $("#gVal"); gv.setAttribute("stroke-dasharray", `${(f*1000).toFixed(1)} 1000`); gv.classList.toggle("hot", hot);
+  $("#spdTxt").textContent = live.speed==null ? "—" : Math.round(live.speed);
+  const rt = $("#rpmTxt"); rt.classList.toggle("hot", hot);
+  rt.textContent = (Math.round(live.rpm/10)*10).toLocaleString("en-US");
+  // shift lights: from redline-2400 to redline
+  const start = S.redline - 2400, n = clamp(Math.floor((live.rpm-start)/(2400/LEDS))+1, 0, LEDS);
+  shiftEl.querySelectorAll(".led").forEach((l,i)=>l.classList.toggle("on", live.rpm>start && i<n));
+  shiftEl.classList.toggle("flash", hot);
+
+  const c = live.coolant;
+  setTile("coolant", c, 0, c==null?0:(c-40)/(S.tempWarn+10-40), c==null?"na": c>=S.tempWarn?"bad": c>=S.tempWarn-8?"warn": c<60?"cold":"ok",
+    c==null?"":(c>=S.tempWarn?"Panas! Berhenti dan sejukkan":c<60?"Enjin belum panas":"Normal"));
+  const v = live.volt;
+  setTile("volt", v, 1, v==null?0:(v-11)/(15-11), v==null?"na": v<S.voltWarn?"bad": v>15?"bad": v<12.8?"warn":"ok",
+    v==null?"":(v<S.voltWarn?"Rendah — periksa bateri/cas":v>15?"Terlebih cas — periksa regulator":live.rpm>1000?(v>=13.2?"Sistem cas OK":"Cas lemah"):"Enjin mati"));
+  setTile("throttle", live.throttle, 0, (live.throttle||0)/100, "ok");
+  setTile("load", live.load, 0, (live.load||0)/100, "ok");
+  setTile("iat", live.iat, 0, live.iat==null?0:(live.iat-20)/40, live.iat>50?"warn":"ok");
+  const g = gearGuess();
+  setTile("gear", mode==="off"?null:(g==null?"–":String(g)), 0, g==null||g==="N"?0:g/6, "ok");
+
+  // alerts
+  const al = [];
+  if (c!=null && c>=S.tempWarn) al.push(`<b>Enjin panas: ${c.toFixed(0)}°C.</b> Berhenti di tempat selamat dan biar enjin sejuk.`);
+  if (v!=null && v<S.voltWarn) al.push(`<b>Voltan bateri rendah: ${v.toFixed(1)} V.</b> Periksa bateri atau sistem cas.`);
+  const ab = $("#alertBanner"); ab.hidden = al.length===0; if (al.length) ab.innerHTML = "<div>"+al.join("<br>")+"</div>";
+}
+setInterval(render, 100);
+
+/* ---------- ride recording ---------- */
+let ride = null;
+const rides = store.get("t250x_rides", []);
+let lastRideCsv = null;
+function sampleTick(){
+  if (gps.demo) onFix(sim.lat, sim.lon, 5, null, true);
+  if (!$("#v-map").hidden) renderZones();
+  history.push({rpm:live.rpm, spd:live.speed||0, temp:live.coolant});
+  if (history.length > 180) history.shift();
+  // distance this second: GPS when it has a good recent fix, otherwise OBD speed
+  const gpsGood = (gps.on || gps.demo) && gps.fix && (Date.now() - gps.fix.t < 5000) && gps.acc <= 35;
+  const dKm = gpsGood ? gpsDeltaKm : (live.speed||0)/3600;
+  gpsDeltaKm = 0;
+  if (mode !== "demo" && dKm > 0){ odo.km += dKm; odoDirty++; if (odoDirty >= 10){ store.set("t250x_odo", odo); odoDirty = 0; } }
+  if (ride){
+    const s = live.speed||0;
+    ride.dist += dKm;
+    ride.secs++;
+    ride.maxS = Math.max(ride.maxS, s);
+    ride.maxR = Math.max(ride.maxR, live.rpm);
+    if (live.coolant!=null) ride.maxT = Math.max(ride.maxT ?? -99, live.coolant);
+    ride.rows.push([ride.secs, Math.round(live.rpm), Math.round(s), live.coolant==null?"":live.coolant.toFixed(0), live.volt==null?"":live.volt.toFixed(2), live.throttle==null?"":live.throttle.toFixed(0)]);
+  }
+  updateRideStats();
+  updateTrip();
+  if (!$("#v-log").hidden) drawChart();
+  if (++svcTick % 10 === 0) renderService();
+}
+let svcTick = 0;
+setInterval(sampleTick, 1000);
+function fmtTime(s){ const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; return h? `${h}:${String(m).padStart(2,"0")}:${String(x).padStart(2,"0")}` : `${m}:${String(x).padStart(2,"0")}`; }
+function updateRideStats(){
+  const r = ride || {secs:0,dist:0,maxS:0,maxR:0,maxT:null};
+  $("#s-time").textContent = fmtTime(r.secs);
+  $("#s-dist").textContent = r.dist.toFixed(1);
+  $("#s-avg").textContent = r.secs ? Math.round(r.dist/(r.secs/3600)) : 0;
+  $("#s-maxs").textContent = Math.round(r.maxS);
+  $("#s-maxr").textContent = Math.round(r.maxR).toLocaleString("en-US");
+  $("#s-maxt").textContent = r.maxT==null ? "—" : Math.round(r.maxT);
+}
+function startRide(auto){
+  if (ride) return;
+  ride = {start:Date.now(), secs:0, dist:0, maxS:0, maxR:0, maxT:null, demo: mode==="demo", rows:[], route:[], auto:!!auto};
+  if (gps.last) ride.route.push({lat:gps.last.lat, lon:gps.last.lon});
+  $("#recBtn").textContent = "Berhenti & simpan"; $("#recBtn").classList.remove("primary"); $("#recBtn").classList.add("danger");
+  $("#recChip").hidden = false;
+  if (!booting) toast(auto ? "Keluar zon Rumah — rakaman ride bermula." : "Rakaman ride bermula.");
+}
+function stopRide(){
+  if (!ride) return;
+  const r = ride; ride = null;
+  $("#recBtn").textContent = "Mula rakam"; $("#recBtn").classList.add("primary"); $("#recBtn").classList.remove("danger");
+  $("#recChip").hidden = true;
+  if (r.secs >= 5){
+    rides.unshift({start:r.start, secs:r.secs, dist:+r.dist.toFixed(2), maxS:Math.round(r.maxS), maxR:Math.round(r.maxR), maxT:r.maxT==null?null:Math.round(r.maxT), demo:r.demo, auto:r.auto,
+      route: r.route.map(p => [+p.lat.toFixed(5), +p.lon.toFixed(5)])});
+    rides.splice(20);
+    store.set("t250x_rides", rides);
+    lastRideCsv = "saat,rpm,laju_kmj,suhu_c,volt,throttle_pct\n" + r.rows.map(x=>x.join(",")).join("\n");
+    $("#copyCsv").disabled = false;
+    if (!booting) toast(r.auto ? `Sampai zon Rumah — ride ${r.dist.toFixed(1)} km disimpan.` : "Ride disimpan.");
+  } else if (!booting) toast("Ride terlalu pendek, tak disimpan.");
+  renderRides(); updateRideStats();
+}
+$("#recBtn").addEventListener("click", () => ride ? stopRide() : startRide(false));
+function renderRides(){
+  const ul = $("#rides");
+  if (!rides.length){ ul.innerHTML = `<li class="empty" style="display:block;border:0;background:none;padding:0">Belum ada ride. Tekan <b>Mula rakam</b> sebelum gerak, atau hidupkan <b>Auto rakam</b> di tab Peta.</li>`; return; }
+  ul.innerHTML = rides.map((r,i) => {
+    const d = new Date(r.start);
+    const ds = d.toLocaleDateString("ms-MY",{day:"numeric",month:"short"}) + " · " + d.toLocaleTimeString("ms-MY",{hour:"2-digit",minute:"2-digit"});
+    const hasRoute = r.route && r.route.length > 1;
+    return `<li ${hasRoute?`data-i="${i}" tabindex="0" role="button"`:""}><span class="d">${ds}${r.demo?" · contoh demo":""}${r.auto?" · auto":""}</span><span class="r">${r.dist.toFixed(1)} km</span><span class="m">${fmtTime(r.secs)} · max ${r.maxS} km/j · ${r.maxR.toLocaleString("en-US")} rpm${r.maxT!=null?" · "+r.maxT+"°C":""}${hasRoute?" · <b style=\"color:var(--amber)\">Lihat peta</b>":""}</span></li>`;
+  }).join("");
+}
+function openRide(i){
+  const r = rides[i]; if (!r || !r.route || r.route.length < 2) return;
+  const d = new Date(r.start);
+  mapRide = { route: r.route.map(([lat,lon]) => ({lat, lon})), title: "Ride " + d.toLocaleDateString("ms-MY",{day:"numeric",month:"short"}) + " · " + r.dist.toFixed(1) + " km" };
+  showView("map");
+}
+$("#rides").addEventListener("click", e => { const li = e.target.closest("li[data-i]"); if (li) openRide(+li.dataset.i); });
+$("#rides").addEventListener("keydown", e => { const li = e.target.closest("li[data-i]"); if (li && (e.key==="Enter"||e.key===" ")){ e.preventDefault(); openRide(+li.dataset.i); } });
+async function copyText(txt, okMsg){
+  try{ await navigator.clipboard.writeText(txt); toast(okMsg); }
+  catch(e){ toast("Tak dapat salin di sini. Cuba lagi bila app dipasang."); }
+}
+$("#copyCsv").addEventListener("click", () => lastRideCsv && copyText(lastRideCsv, "CSV disalin."));
+
+/* ---------- chart ---------- */
+function drawChart(){
+  const cv = $("#chart"), dpr = window.devicePixelRatio||1;
+  const w = cv.clientWidth, h = cv.clientHeight; if (!w) return;
+  cv.width = w*dpr; cv.height = h*dpr;
+  const x = cv.getContext("2d"); x.scale(dpr,dpr);
+  const cs = getComputedStyle(document.documentElement);
+  const col = n => cs.getPropertyValue(n).trim();
+  const padL=4, padR=4, padT=8, padB=16, W=w-padL-padR, H=h-padT-padB;
+  x.clearRect(0,0,w,h);
+  x.strokeStyle = col("--line"); x.lineWidth = 1;
+  for (let i=0;i<=4;i++){ const y=padT+H*i/4; x.beginPath(); x.moveTo(padL,y); x.lineTo(padL+W,y); x.stroke(); }
+  x.fillStyle = col("--muted"); x.font = "11px " + col("--f-body");
+  x.fillText("-3 min", padL, h-3); x.textAlign="right"; x.fillText("sekarang", padL+W, h-3); x.textAlign="left";
+  const N = 180, step = W/(N-1), off = N - history.length;
+  function line(get, max, color, min=0){
+    x.strokeStyle = color; x.lineWidth = 2; x.lineJoin="round"; x.beginPath(); let started=false, lx=0, ly=0;
+    history.forEach((p,i)=>{ const v=get(p); if (v==null){ started=false; return; } const px=padL+(off+i)*step, py=padT+H*(1-clamp((v-min)/(max-min),0,1)); if(!started){x.moveTo(px,py);started=true;} else x.lineTo(px,py); lx=px; ly=py; });
+    x.stroke();
+    if (history.length){ x.fillStyle=color; x.beginPath(); x.arc(lx,ly,3,0,Math.PI*2); x.fill(); }
+  }
+  line(p=>p.temp, 120, col("--red"), 20);
+  line(p=>p.spd, 160, col("--cool"));
+  line(p=>p.rpm, S.gaugeMax, col("--amber"));
+}
+window.addEventListener("resize", () => { if (!$("#v-log").hidden) drawChart(); });
+
+/* ---------- demo simulator ---------- */
+const sim = { phase:"idle", t:0, gear:1, target:90, shiftAt:8200, coolant:46, cruiseFor:8 };
+function simStep(dt){
+  sim.t += dt;
+  const rnd = (a,b)=>a+Math.random()*(b-a);
+  let thr = 0;
+  if (sim.phase==="idle"){
+    live.rpm = 1450 + rnd(-40,40); live.speed = 0; thr = rnd(0,1.5); sim.gear = 1;
+    if (sim.t > 3){ sim.phase="accel"; sim.t=0; sim.target=rnd(70,125); sim.shiftAt=rnd(7600,S.redline+300); }
+  } else if (sim.phase==="accel"){
+    thr = rnd(60,85);
+    if (live.speed < 3) live.rpm = Math.max(live.rpm, 3200);
+    live.rpm += (2700 - sim.gear*300)*dt;
+    if (live.rpm > sim.shiftAt && sim.gear < 6){ const g=sim.gear; sim.gear++; live.rpm = live.rpm*RATIO[g]/RATIO[sim.gear]; sim.shiftAt=rnd(7600,S.redline+300); }
+    live.speed = live.rpm*RATIO[sim.gear]/1000;
+    if (live.speed >= sim.target || (sim.gear===6 && live.rpm>8800)){ sim.phase="cruise"; sim.t=0; sim.cruiseFor=rnd(6,11); }
+  } else if (sim.phase==="cruise"){
+    thr = rnd(22,30);
+    live.speed = sim.target + Math.sin(sim.t*0.9)*1.5;
+    while (sim.gear<6 && live.speed/RATIO[sim.gear]*1000 > 6500) sim.gear++;
+    live.rpm = live.speed/RATIO[sim.gear]*1000;
+    if (sim.t > sim.cruiseFor){ sim.phase="decel"; sim.t=0; }
+  } else { // decel
+    thr = 0;
+    live.speed = Math.max(0, live.speed - 10*dt);
+    if (sim.gear>1 && live.speed/RATIO[sim.gear]*1000 < 3000) sim.gear--;
+    live.rpm = Math.max(1500, live.speed/RATIO[sim.gear]*1000);
+    if (live.speed < 2){ sim.phase="idle"; sim.t=0; live.speed=0; }
+  }
+  const tgt = 84 + thr*0.08;
+  sim.coolant += (tgt - sim.coolant) * (sim.coolant < 75 ? 0.02 : 0.006) * dt*10;
+  live.coolant = sim.coolant + rnd(-0.3,0.3);
+  live.throttle = thr;
+  live.load = live.speed > 0 ? clamp(thr*0.85 + 14 + rnd(-2,2),0,100) : rnd(17,21);
+  live.iat = 35 + thr*0.03 + rnd(-0.4,0.4);
+  live.volt = 14.05 + rnd(-0.06,0.06) - (live.rpm<1600?0.35:0);
+  // move along the demo loop
+  let m = (live.speed||0)/3.6*dt;
+  while (m > 0){
+    const tgt = DEMO_WP[sim.wp], here = {lat:sim.lat, lon:sim.lon};
+    const d = hav(here, tgt);
+    if (d <= m){ sim.lat = tgt.lat; sim.lon = tgt.lon; m -= d; sim.wp = (sim.wp+1) % DEMO_WP.length; }
+    else { const f = m/d; sim.lat += (tgt.lat-sim.lat)*f; sim.lon += (tgt.lon-sim.lon)*f; m = 0; }
+  }
+}
+/* demo loop: an irregular ~8 km circuit starting at a made-up "home" */
+const DEMO_HOME = { lat:3.1390, lon:101.6869 };
+const DEMO_WP = (() => {
+  const pts = [], n = 14, R = 1500;
+  const c = { lat: DEMO_HOME.lat + 1150/111320, lon: DEMO_HOME.lon };
+  for (let i=0;i<n;i++){
+    const a = -Math.PI/2 + i/n*Math.PI*2, r = R*(0.75 + 0.35*Math.sin(i*2.3) * Math.cos(i*0.7));
+    pts.push({ lat: c.lat + r*Math.sin(a)/111320, lon: c.lon + r*Math.cos(a)/(111320*Math.cos(c.lat*Math.PI/180)) });
+  }
+  pts[0] = { ...DEMO_HOME };
+  return pts;
+})();
+sim.lat = DEMO_HOME.lat; sim.lon = DEMO_HOME.lon; sim.wp = 1;
+const demoZones = [
+  { id:"d-home", name:"Rumah", lat:DEMO_HOME.lat, lon:DEMO_HOME.lon, r:300, home:true },
+  { id:"d-work", name:"Kedai kopi", lat:DEMO_WP[6].lat, lon:DEMO_WP[6].lon, r:200 },
+];
+let simTimer = null;
+function startDemo(){
+  mode = "demo"; setStatus("demo","Demo");
+  $("#demoBanner").hidden = false;
+  if (!gps.demo){ gps.demo = true; gps.last = null; gps.fix = null; routeLive = []; resetZoneState(); }
+  renderZones(); renderGpsUi();
+  if (!simTimer){ let last=performance.now(); simTimer=setInterval(()=>{ const n=performance.now(); simStep(Math.min(0.2,(n-last)/1000)); last=n; },100); }
+}
+function stopDemo(){
+  clearInterval(simTimer); simTimer=null;
+  if (gps.demo){ gps.demo = false; gps.fix = null; gps.last = null; routeLive = []; resetZoneState(); if (ride && ride.demo) stopRide(); }
+  renderZones(); renderGpsUi();
+}
+function resetLive(){ Object.assign(live,{rpm:0,speed:0,coolant:null,volt:null,throttle:null,load:null,iat:null}); }
+
+/* ---------- status ---------- */
+function setStatus(s, text){ const p=$("#status"); p.dataset.s=s; p.textContent=text; }
+$("#demoBannerX").addEventListener("click", ()=>$("#demoBanner").hidden=true);
+
+/* ---------- console log ---------- */
+const logLines = [];
+function log(kind, txt){
+  const t = new Date().toTimeString().slice(0,8);
+  const line = `${t} ${kind==="o"?">":kind==="i"?"<":"!"} ${txt}`;
+  logLines.push(line); if (logLines.length>400) logLines.shift();
+  const c = $("#console"); const d=document.createElement("div"); d.className=kind; d.textContent=line; c.appendChild(d);
+  while (c.childNodes.length>400) c.removeChild(c.firstChild);
+  c.scrollTop = c.scrollHeight;
+}
+log("e","Konsol sedia. Mod demo tak hantar apa-apa arahan.");
+$("#copyLog").addEventListener("click", ()=>copyText(logLines.join("\n"), "Log disalin."));
+
+/* ---------- ELM327 over BLE ---------- */
+const KNOWN_SVCS = [0xfff0, 0xffe0, 0x18f0, "e7810a71-73ae-499d-8c15-faa9aef0c3f2", 0xae30];
+const enc = new TextEncoder(), dec = new TextDecoder();
+let dev=null, txChar=null, rxBuf="", pending=null, chain=Promise.resolve(), connected=false;
+let supported = new Set(); let protoNum = null;
+const misses = {};
+
+async function bleWrite(str){
+  const data = enc.encode(str + "\r");
+  for (let i=0;i<data.length;i+=20){
+    const chunk = data.slice(i,i+20);
+    if (txChar.properties.writeWithoutResponse) await txChar.writeValueWithoutResponse(chunk);
+    else await txChar.writeValueWithResponse(chunk);
+  }
+}
+function onRx(e){
+  rxBuf += dec.decode(e.target.value);
+  if (pending && rxBuf.includes(">")){
+    const out = rxBuf.split(">")[0].replace(/\r/g," ").replace(/\s+/g," ").trim();
+    rxBuf = "";
+    log("i", out || "(kosong)");
+    pending(out);
+  }
+}
+function send(cmd, timeout=2500){
+  const p = chain.then(() => new Promise(res => {
+    if (!connected) return res("NOCONN");
+    rxBuf = "";
+    const t = setTimeout(()=>{ pending=null; log("e","tamat masa: "+cmd); res("TIMEOUT"); }, timeout);
+    pending = v => { clearTimeout(t); pending=null; res(v); };
+    log("o", cmd);
+    bleWrite(cmd).catch(err => { clearTimeout(t); pending=null; log("e","gagal tulis: "+err.message); res("ERR"); });
+  }));
+  chain = p.catch(()=>{});
+  return p;
+}
+function bytesFor(resp, head){
+  // strip status text like SEARCHING... / BUS INIT first, then keep hex only
+  const clean = resp.toUpperCase().replace(/SEARCHING\.\.\./g,"").replace(/BUS INIT:?\s*(OK|\.\.\.)?/g,"").replace(/[^0-9A-F]/g,"");
+  const i = clean.indexOf(head); if (i<0) return null;
+  const out=[]; for (let j=i+head.length; j+2<=clean.length; j+=2) out.push(parseInt(clean.substr(j,2),16));
+  return out;
+}
+const PIDS = {
+  "0C":{k:"rpm", n:2, f:b=>(b[0]*256+b[1])/4},
+  "0D":{k:"speed", n:1, f:b=>b[0]},
+  "11":{k:"throttle", n:1, f:b=>b[0]*100/255},
+  "05":{k:"coolant", n:1, f:b=>b[0]-40},
+  "04":{k:"load", n:1, f:b=>b[0]*100/255},
+  "0F":{k:"iat", n:1, f:b=>b[0]-40},
+};
+const PIDNAME = {"04":"Beban enjin","05":"Suhu coolant","06":"Fuel trim (S)","07":"Fuel trim (L)","0B":"Tekanan MAP","0C":"RPM","0D":"Laju","0E":"Timing","0F":"Suhu udara","10":"MAF","11":"Throttle","13":"O2 sensor","14":"O2 B1S1","1C":"Standard OBD","1F":"Masa enjin hidup","21":"Jarak dgn MIL","2F":"Paras minyak","33":"Tekanan udara","42":"Voltan ECU","46":"Suhu luar","5C":"Suhu minyak enjin"};
+const sup = p => supported.size===0 || supported.has(parseInt(p,16));
+async function readPid(p){
+  if ((misses[p]||0) >= 3) return;
+  const r = await send("01"+p, 1500);
+  const b = bytesFor(r, "41"+p);
+  if (b && b.length >= PIDS[p].n){ live[PIDS[p].k] = PIDS[p].f(b); misses[p]=0; }
+  else { misses[p]=(misses[p]||0)+1; if (misses[p]>=3) log("e",`PID ${p} tiada jawapan, berhenti baca`); }
+}
+function parseSupport(resp, base){
+  const b = bytesFor(resp, "41"+base.toString(16).padStart(2,"0").toUpperCase());
+  if (!b || b.length<4) return false;
+  for (let i=0;i<32;i++){ if (b[Math.floor(i/8)] & (0x80 >> (i%8))) supported.add(base+i+1); }
+  return !!(b[3] & 1);
+}
+async function scanSupport(){
+  supported = new Set();
+  let more = parseSupport(await send("0100", 8000), 0x00);
+  if (more) more = parseSupport(await send("0120", 3000), 0x20);
+  if (more) parseSupport(await send("0140", 3000), 0x40);
+  renderPidList();
+}
+function renderPidList(){
+  const el = $("#pidList");
+  if (!supported.size){ el.innerHTML = "<span>Tiada senarai. ECU mungkin tak bagi senarai PID standard.</span>"; return; }
+  el.innerHTML = [...supported].filter(n=>n%32!==0).sort((a,b)=>a-b).map(n=>{ const h=n.toString(16).padStart(2,"0").toUpperCase(); return `<span class="y" title="PID ${h}">${h}${PIDNAME[h]?" · "+PIDNAME[h]:""}</span>`; }).join("");
+}
+
+async function connectBle(){
+  if (!("bluetooth" in navigator)) throw Object.assign(new Error("Pelayar ni tiada Bluetooth web. Guna Chrome di Android."), {friendly:true});
+  setStatus("busy","Mencari…");
+  dev = await navigator.bluetooth.requestDevice({ acceptAllDevices:true, optionalServices:KNOWN_SVCS });
+  dev.addEventListener("gattserverdisconnected", onDisconnected);
+  setStatus("busy","Menyambung…");
+  const server = await dev.gatt.connect();
+  let tx=null, rx=null;
+  for (const id of KNOWN_SVCS){
+    let svc; try{ svc = await server.getPrimaryService(id); }catch(e){ continue; }
+    const chars = await svc.getCharacteristics();
+    tx=null; rx=null;
+    for (const c of chars){
+      if (!rx && (c.properties.notify || c.properties.indicate)) rx=c;
+      if (!tx && (c.properties.write || c.properties.writeWithoutResponse)) tx=c;
+    }
+    if (tx && rx) break;
+  }
+  if (!tx || !rx) throw Object.assign(new Error("Peranti ni bukan adapter ELM327 BLE yang dikenali."), {friendly:true});
+  txChar = tx; await rx.startNotifications(); rx.addEventListener("characteristicvaluechanged", onRx);
+  connected = true; log("e", "Bersambung ke " + (dev.name||"adapter"));
+
+  setStatus("busy","Init ELM…");
+  await send("ATZ", 3000); await sleep(600);
+  for (const c of ["ATE0","ATL0","ATS0","ATH0","ATAT1","ATST64"]) await send(c);
+  await send("ATSP"+S.protocol);
+  setStatus("busy","Cari ECU…");
+  const r = await send("0100", 10000);
+  if (/UNABLE|NO DATA|ERROR|TIMEOUT|BUS INIT: ?ERR|STOPPED|CAN ERROR/i.test(r) && !bytesFor(r,"4100")){
+    throw Object.assign(new Error("Adapter OK tapi tak dapat sambung ECU. Pastikan kunci ON, kabel JF327 betul, atau tukar Protokol di Tetapan."), {friendly:true, keep:true});
+  }
+  supported = new Set(); parseSupport(r, 0x00);
+  if (supported.has(0x20)) parseSupport(await send("0120",3000), 0x20);
+  renderPidList();
+  const dp = await send("ATDPN"); protoNum = (dp.match(/[0-9A-C]$/i)||[null])[0];
+  log("e","Protokol aktif: " + dp);
+  Object.keys(misses).forEach(k=>delete misses[k]);
+  mode = "ble"; setStatus("live","Live");
+  $("#demoBanner").hidden = true;
+  $("#connectBtn").textContent = "Putus";
+  wakeLock();
+  pollLoop();
+}
+async function pollLoop(){
+  let i = 0;
+  while (mode==="ble" && connected){
+    for (const p of ["0C","0D","11"]) if (sup(p)) await readPid(p);
+    if (i % 6 === 0){
+      for (const p of ["05","04","0F"]) if (sup(p)) await readPid(p);
+      const v = await send("ATRV", 1500); const m = v.match(/(\d{1,2}\.\d)\s*V/i); if (m) live.volt = parseFloat(m[1]);
+    }
+    i++;
+    await sleep(60);
+  }
+}
+function onDisconnected(){
+  connected = false; pending && pending("NOCONN");
+  if (mode === "ble"){ mode="off"; setStatus("off","Terputus"); toast("Adapter terputus."); $("#connectBtn").textContent="Sambung OBD"; resetLive(); }
+}
+async function disconnect(){
+  mode = "off"; connected = false;
+  try{ dev && dev.gatt.connected && dev.gatt.disconnect(); }catch(e){}
+  setStatus("off","Terputus"); $("#connectBtn").textContent="Sambung OBD"; resetLive();
+}
+$("#connectBtn").addEventListener("click", async () => {
+  if (mode==="ble"){ await disconnect(); return; }
+  stopDemo(); resetLive(); mode = "off";
+  try { await connectBle(); }
+  catch(err){
+    connected = false;
+    try{ dev && dev.gatt.connected && !err.keep && dev.gatt.disconnect(); }catch(e){}
+    let msg;
+    if (err.friendly) msg = err.message;
+    else if (err.name==="NotFoundError") msg = "Tiada peranti dipilih.";
+    else if (err.name==="SecurityError" || err.name==="NotAllowedError") msg = "Bluetooth disekat di sini. Dalam preview ni hanya mod demo boleh jalan; sambungan sebenar jalan bila app dibuka sebagai app sendiri di phone.";
+    else msg = "Gagal sambung: " + (err.message||err.name);
+    log("e", msg);
+    toast(msg, 6000);
+    $("#connectBtn").textContent="Sambung OBD";
+    if (err.keep){ mode="off"; setStatus("off","Tiada ECU"); }
+    else if (gps.on){ mode="off"; setStatus("live","GPS"); }
+    else startDemo();
+  }
+});
+$("#scanPids").addEventListener("click", async () => {
+  if (mode!=="ble"){ toast("Sambung OBD dulu untuk imbas data ECU."); return; }
+  await scanSupport(); toast("Imbas selesai.");
+});
+$("#cmdForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const c = $("#cmdIn").value.trim().toUpperCase(); if (!c) return;
+  if (mode!=="ble"){ toast("Sambung OBD dulu."); return; }
+  if (/^04$/.test(c)){ toast("Untuk padam kod, guna tab Kod rosak."); return; }
+  $("#cmdIn").value=""; await send(c, 5000);
+});
+
+/* ---------- DTC ---------- */
+const DTC_DESC = {
+  P0105:"Litar sensor tekanan MAP", P0110:"Litar sensor suhu udara masuk", P0115:"Litar sensor suhu enjin", P0117:"Sensor suhu enjin — isyarat rendah", P0118:"Sensor suhu enjin — isyarat tinggi",
+  P0120:"Litar sensor throttle (TPS)", P0122:"Sensor throttle — isyarat rendah", P0123:"Sensor throttle — isyarat tinggi", P0130:"Litar sensor O2", P0031:"Pemanas sensor O2 — litar rendah", P0032:"Pemanas sensor O2 — litar tinggi",
+  P0171:"Campuran terlalu cair (lean)", P0172:"Campuran terlalu pekat (rich)", P0201:"Litar injector silinder 1", P0230:"Litar pam minyak", P0300:"Misfire dikesan", P0301:"Misfire silinder 1",
+  P0335:"Sensor kedudukan crank", P0351:"Litar coil pencucuh", P0500:"Sensor laju kenderaan", P0505:"Kawalan idle", P0560:"Voltan sistem", P0562:"Voltan sistem rendah", P0563:"Voltan sistem tinggi",
+  P0601:"Ralat memori ECU", P0650:"Litar lampu enjin (MIL)", P1693:"Kod khas pengeluar"
+};
+function decodeDtcs(resp){
+  const clean = resp.toUpperCase().replace(/SEARCHING\.\.\./g,"").replace(/[^0-9A-F]/g,"");
+  const out = new Set();
+  const isCan = protoNum && /^[6-9AB]$/i.test(protoNum);
+  let idx = clean.indexOf("43");
+  while (idx >= 0){
+    let j = idx + 2; if (isCan) j += 2;
+    const seg = clean.slice(j);
+    for (let k=0; k+4<=seg.length; k+=4){
+      const w = seg.substr(k,4); if (w==="0000") continue;
+      if (w.startsWith("43") && k>0) break;
+      const a = parseInt(w.substr(0,2),16);
+      const code = "PCBU"[a>>6] + ((a>>4)&3) + w.substr(1,3);
+      out.add(code);
+    }
+    idx = isCan ? -1 : clean.indexOf("43", idx + 14);
+  }
+  return [...out];
+}
+function renderDtcs(list, demo){
+  const o = $("#dtcOut");
+  $("#dtcTime").textContent = "Diimbas " + new Date().toLocaleTimeString("ms-MY",{hour:"2-digit",minute:"2-digit"}) + (demo?" · contoh demo":"");
+  const dot = $("#dtcDot"); if (list.length) dot.dataset.n = list.length; else delete dot.dataset.n;
+  if (!list.length){ o.innerHTML = `<div class="ok-state">Tiada kod kerosakan tersimpan.</div>`; return; }
+  o.innerHTML = `<ul class="dtc">` + list.map(c => `<li><span class="code">${c}</span><span><span class="desc">${DTC_DESC[c] || (c[1]==="1"?"Kod khas pengeluar — rujuk manual servis":"Kod generik — cari maksud dalam manual servis")}</span><br><span class="tag">${c[0]==="P"?"Enjin / powertrain":c[0]==="C"?"Casis":c[0]==="B"?"Badan":"Rangkaian"}</span></span></li>`).join("") + `</ul>`;
+}
+$("#scanDtc").addEventListener("click", async () => {
+  if (mode==="demo"){ renderDtcs(["P0562"], true); toast("Contoh demo: begini rupa kod bila ada."); return; }
+  if (mode!=="ble"){ toast("Sambung OBD dulu."); return; }
+  $("#scanDtc").disabled = true;
+  const r = await send("03", 6000);
+  $("#scanDtc").disabled = false;
+  if (/NO DATA/i.test(r) && !/43/.test(r)) renderDtcs([], false);
+  else renderDtcs(decodeDtcs(r), false);
+});
+$("#clearDtc").addEventListener("click", () => { $("#clearConfirm").hidden = false; });
+$("#clearNo").addEventListener("click", () => { $("#clearConfirm").hidden = true; });
+$("#clearYes").addEventListener("click", async () => {
+  $("#clearConfirm").hidden = true;
+  if (mode==="demo"){ renderDtcs([], true); toast("Demo: kod dipadam (tiada apa dihantar ke motor)."); return; }
+  if (mode!=="ble"){ toast("Sambung OBD dulu."); return; }
+  const r = await send("04", 6000);
+  if (/44/.test(r.replace(/\s/g,""))){ toast("Kod dipadam."); renderDtcs([], false); }
+  else toast("ECU tak terima arahan padam. Cuba dengan kunci ON dan enjin mati.");
+});
+
+/* ---------- wake lock ---------- */
+let wl = null;
+async function wakeLock(){ try{ if ("wakeLock" in navigator){ wl = await navigator.wakeLock.request("screen"); } }catch(e){} }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState==="visible" && (mode==="ble"||mode==="demo")) wakeLock(); });
+
+/* ---------- geo helpers ---------- */
+function hav(a, b){
+  const R = 6371000, r = Math.PI/180, dLat = (b.lat-a.lat)*r, dLon = (b.lon-a.lon)*r;
+  const s = Math.sin(dLat/2)**2 + Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLon/2)**2;
+  return 2*R*Math.asin(Math.min(1, Math.sqrt(s)));
+}
+const fmtDist = km => km < 1 ? Math.round(km*1000) + " m" : km.toFixed(km < 100 ? 1 : 0) + " km";
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function notify(msg){ toast(msg, 4500); try{ navigator.vibrate && navigator.vibrate([120,60,120]); }catch(e){} }
+
+/* ---------- GPS ---------- */
+function onFix(lat, lon, acc, spdMs, trusted){
+  const p = { lat, lon, t: Date.now() };
+  gps.fix = p; gps.acc = acc;
+  if (acc <= 35){
+    if (!gps.last){ gps.last = p; addRoutePoint(p); }
+    else {
+      const d = hav(gps.last, p), dt = Math.max(0.5, (p.t - gps.last.t)/1000);
+      if (d >= 5 && (trusted || d/dt < 70)){ gpsDeltaKm += d/1000; gps.last = p; addRoutePoint(p); }
+    }
+  }
+  if (mode !== "ble" && !gps.demo && spdMs != null && !isNaN(spdMs)) live.speed = Math.max(0, spdMs*3.6);
+  if (!gps.demo && !gps.remembered){ gps.remembered = true; store.set("t250x_autogps", true); } // reopen straight into real GPS next time
+  checkZones(p);
+  renderGpsUi();
+  if (!$("#v-map").hidden && !booting) drawMapSoon();
+}
+function addRoutePoint(p){
+  const l = routeLive[routeLive.length-1];
+  if (!l || hav(l, p) >= 10){ routeLive.push({lat:p.lat, lon:p.lon}); if (routeLive.length > 6000) routeLive.splice(0, 1000); }
+  if (ride){ const r = ride.route[ride.route.length-1]; if (!r || hav(r, p) >= 25) ride.route.push({lat:p.lat, lon:p.lon}); }
+}
+function startGps(){
+  if (!("geolocation" in navigator)){ toast("Pelayar ni tak bagi akses lokasi. Guna Chrome di Android."); return; }
+  if (mode === "demo"){ stopDemo(); mode = "off"; resetLive(); }
+  if (mode !== "ble") setStatus("live","GPS");
+  gps.on = true; gps.fix = null; gps.last = null; routeLive = []; mapRide = null; resetZoneState();
+  renderGpsUi(); renderZones(); drawMapSoon();
+  gps.watch = navigator.geolocation.watchPosition(
+    pos => onFix(pos.coords.latitude, pos.coords.longitude, pos.coords.accuracy ?? 99, pos.coords.speed),
+    err => {
+      const msg = err.code === 1
+        ? "Akses lokasi disekat. Dalam preview claude.ai GPS memang tak dibenarkan; ia jalan bila app dihoskan sendiri. Kalau dah dihoskan, benarkan Lokasi untuk laman ni dalam Chrome."
+        : err.code === 3 ? "GPS lambat dapat isyarat. Pastikan Lokasi phone hidup dan cuba di kawasan terbuka."
+        : "GPS tak dapat lokasi buat masa ni.";
+      log("e", msg); toast(msg, 7000);
+      if (err.code === 1){ stopGps(); if (mode === "off") startDemo(); }
+    },
+    { enableHighAccuracy:true, maximumAge:1000, timeout:20000 });
+  wakeLock();
+}
+function stopGps(){
+  if (gps.watch != null){ try{ navigator.geolocation.clearWatch(gps.watch); }catch(e){} }
+  gps.watch = null; gps.on = false; gps.fix = null; gps.remembered = false;
+  store.set("t250x_autogps", false);
+  if (mode === "off"){ live.speed = 0; setStatus("off","Luar talian"); }
+  renderGpsUi(); renderZones();
+}
+$("#gpsBtn").addEventListener("click", () => gps.on ? stopGps() : startGps());
+function renderGpsUi(){
+  const b = $("#gpsBtn"), n = $("#gpsNote");
+  if (gps.demo){ b.textContent = "Guna GPS sebenar"; n.textContent = "Laluan contoh (demo)"; }
+  else if (gps.on){ b.textContent = "Matikan GPS"; n.textContent = gps.fix ? `Isyarat OK · ±${Math.round(gps.acc)} m` : "Mencari isyarat…"; }
+  else { b.textContent = "Hidupkan GPS"; n.textContent = "GPS mati"; }
+  b.classList.toggle("primary", !gps.on);
+}
+
+/* ---------- zones (geofence) ---------- */
+let zones = store.get("t250x_zones", []);
+const Zset = Object.assign({ autoRec:true, farKm:0 }, store.get("t250x_zoneset", {}));
+let zoneState = {}, farAlerted = false;
+const events = store.get("t250x_events", []);
+$("#autoRec").checked = Zset.autoRec;
+$("#farKm").value = Zset.farKm;
+$("#autoRec").addEventListener("change", e => { Zset.autoRec = e.target.checked; store.set("t250x_zoneset", Zset); });
+$("#farKm").addEventListener("change", e => { Zset.farKm = Math.max(0, parseFloat(e.target.value) || 0); e.target.value = Zset.farKm; farAlerted = false; store.set("t250x_zoneset", Zset); });
+function resetZoneState(){ zoneState = {}; farAlerted = false; }
+const activeZones = () => gps.demo ? demoZones : zones;
+const homeZone = () => activeZones().find(z => z.home);
+function checkZones(p){
+  for (const z of activeZones()){
+    const d = hav(p, z), was = zoneState[z.id];
+    const inside = was ? d <= z.r + 25 : d <= z.r;   // 25 m buffer so the edge doesn't flicker
+    if (was === undefined){ zoneState[z.id] = inside; continue; }
+    if (inside !== was){ zoneState[z.id] = inside; zoneEvent(z, inside); }
+  }
+  const h = homeZone();
+  if (h && Zset.farKm > 0){
+    const dk = hav(p, h)/1000;
+    if (dk > Zset.farKm && !farAlerted){ farAlerted = true; addEvent(`Lebih ${Zset.farKm} km dari ${h.name} (${dk.toFixed(1)} km)`); if (!booting) notify(`Kau dah ${dk.toFixed(1)} km dari ${h.name}.`); }
+    else if (dk < Zset.farKm*0.9) farAlerted = false;
+  }
+}
+function addEvent(msg){
+  events.unshift({ t:Date.now(), msg, demo:gps.demo }); events.splice(30);
+  store.set("t250x_events", events.filter(e => !e.demo));
+  renderEvents();
+}
+function zoneEvent(z, inside){
+  const msg = `${inside ? "Masuk" : "Keluar"} zon ${z.name}`;
+  addEvent(msg);
+  if (!booting) notify(msg);
+  if (Zset.autoRec && z.home){ if (!inside) startRide(true); else if (ride && ride.auto) stopRide(); }
+  renderZones();
+}
+function renderZones(){
+  const Z = activeZones(), ul = $("#zoneList");
+  $("#zoneMode").textContent = gps.demo ? "Zon contoh (demo)" : "";
+  if (!Z.length){ ul.innerHTML = `<li class="empty" style="border:0;background:none;padding:0;display:block">Belum ada zon. Hidupkan GPS, kemudian tekan <b>Tetapkan Rumah</b> masa kau berada di rumah.</li>`; return; }
+  const p = gps.fix;
+  ul.innerHTML = Z.map(z => {
+    const d = p ? hav(p, z) : null, st = zoneState[z.id];
+    return `<li><div class="grow"><div class="t">${esc(z.name)} ${z.home && z.name.toLowerCase() !== "rumah" ? '<span class="chip home">Rumah</span>' : ""}</div>
+      <div class="s">Jejari ${z.r >= 1000 ? z.r/1000 + " km" : z.r + " m"}${d != null ? " · " + fmtDist(d/1000) + " dari sini" : ""}</div></div>
+      <span class="chip ${st ? "in" : ""}">${st === undefined ? "—" : st ? "Dalam" : "Luar"}</span>
+      ${gps.demo ? "" : `<button class="iconbtn" data-del="${z.id}" aria-label="Padam zon ${esc(z.name)}">×</button>`}</li>`;
+  }).join("");
+}
+function renderEvents(){
+  const ul = $("#events");
+  if (!events.length){ ul.innerHTML = `<li class="empty" style="border:0;background:none;padding:0;display:block">Belum ada. Setiap kali kau masuk atau keluar zon, ia tercatat di sini.</li>`; return; }
+  ul.innerHTML = events.slice(0, 15).map(e => {
+    const d = new Date(e.t);
+    return `<li><span class="grow">${esc(e.msg)}${e.demo ? ' <span class="s">· demo</span>' : ""}</span><span class="s">${d.toLocaleTimeString("ms-MY",{hour:"2-digit",minute:"2-digit"})}</span></li>`;
+  }).join("");
+}
+function needRealFix(){
+  if (gps.demo || !gps.on){ toast("Hidupkan GPS sebenar dulu di atas. Mod demo guna lokasi contoh."); return false; }
+  if (!gps.fix){ toast("Tunggu GPS dapat isyarat dulu."); return false; }
+  if (gps.acc > 50) toast(`Ketepatan GPS rendah (±${Math.round(gps.acc)} m). Zon tetap disimpan.`);
+  return true;
+}
+function saveZones(){ store.set("t250x_zones", zones); renderZones(); drawMapSoon(); }
+$("#setHome").addEventListener("click", () => {
+  if (!needRealFix()) return;
+  zones = zones.filter(z => !z.home);
+  zones.unshift({ id:"z"+Date.now(), name:"Rumah", lat:gps.fix.lat, lon:gps.fix.lon, r:+$("#zoneR").value, home:true });
+  zoneState = {}; saveZones(); toast("Zon Rumah disimpan di lokasi ni.");
+});
+$("#zoneForm").addEventListener("submit", e => {
+  e.preventDefault();
+  if (!needRealFix()) return;
+  const name = $("#zoneName").value.trim() || "Zon " + (zones.length + 1);
+  zones.push({ id:"z"+Date.now(), name, lat:gps.fix.lat, lon:gps.fix.lon, r:+$("#zoneR").value });
+  $("#zoneName").value = ""; saveZones(); toast(`Zon "${name}" disimpan.`);
+});
+$("#zoneList").addEventListener("click", e => {
+  const b = e.target.closest("[data-del]"); if (!b) return;
+  const z = zones.find(z => z.id === b.dataset.del);
+  zones = zones.filter(x => x.id !== b.dataset.del); delete zoneState[b.dataset.del];
+  saveZones(); toast(`Zon "${z ? z.name : ""}" dipadam.`);
+});
+
+/* ---------- map (own renderer: OSM tiles when allowed, plain grid otherwise) ---------- */
+const tileCache = new Map(); let tileErrors = 0, drawPending = false;
+function drawMapSoon(){ if (drawPending) return; drawPending = true; requestAnimationFrame(() => { drawPending = false; drawMap(); }); }
+const MX = lon => (lon + 180)/360;
+const MY = lat => { const s = Math.sin(lat*Math.PI/180); return 0.5 - Math.log((1+s)/(1-s))/(4*Math.PI); };
+const LATY = y => Math.atan(Math.sinh(Math.PI*(1 - 2*y)))*180/Math.PI;
+const EARTH = 40075016.686;
+$("#mapLive").addEventListener("click", () => { mapRide = null; drawMap(); });
+window.addEventListener("resize", () => { if (!$("#v-map").hidden) drawMapSoon(); });
+function drawMap(){
+  const cv = $("#map"), dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (!W) return;
+  cv.width = W*dpr; cv.height = H*dpr;
+  const x = cv.getContext("2d"); x.scale(dpr, dpr);
+  const cs = getComputedStyle(document.documentElement), col = n => cs.getPropertyValue(n).trim();
+  x.fillStyle = col("--panel-2"); x.fillRect(0, 0, W, H);
+
+  const route = mapRide ? mapRide.route : routeLive;
+  const cur = mapRide ? null : gps.fix;
+  const Z = mapRide ? [] : activeZones();
+  $("#mapTitle").textContent = mapRide ? mapRide.title : (gps.demo ? "Laluan sekarang (demo)" : "Laluan sekarang");
+  $("#mapLive").hidden = !mapRide;
+
+  const pts = route.slice(); if (cur) pts.push(cur);
+  const near = Z.filter(z => !pts.length || hav(pts[pts.length-1], z) < 6000);
+  if (!pts.length && !near.length){
+    x.fillStyle = col("--muted"); x.font = "14px " + col("--f-body"); x.textAlign = "center";
+    x.fillText(gps.on ? "Menunggu isyarat GPS…" : "Tiada data lokasi. Tekan Hidupkan GPS.", W/2, H/2);
+    $("#mapMeta").innerHTML = ""; return;
+  }
+  let x0 = 1, x1 = 0, y0 = 1, y1 = 0;
+  const ext = (lat, lon, m) => { const d = m/(EARTH*Math.cos(lat*Math.PI/180)), X = MX(lon), Y = MY(lat); x0 = Math.min(x0, X-d); x1 = Math.max(x1, X+d); y0 = Math.min(y0, Y-d); y1 = Math.max(y1, Y+d); };
+  pts.forEach(p => ext(p.lat, p.lon, 80));
+  near.forEach(z => ext(z.lat, z.lon, z.r));
+  const pad = 22;
+  const zf = Math.min(Math.log2((W-2*pad)/((x1-x0)*256)), Math.log2((H-2*pad)/((y1-y0)*256)), 17);
+  const scale = 256*Math.pow(2, zf), cx = (x0+x1)/2, cy = (y0+y1)/2;
+  const P = (lat, lon) => [(MX(lon)-cx)*scale + W/2, (MY(lat)-cy)*scale + H/2];
+  const mPerPx = EARTH*Math.cos(LATY(cy)*Math.PI/180)/scale;
+
+  // grid
+  x.strokeStyle = col("--line"); x.lineWidth = 1; x.globalAlpha = .5;
+  for (let gx = 0; gx < W; gx += 40){ x.beginPath(); x.moveTo(gx+.5, 0); x.lineTo(gx+.5, H); x.stroke(); }
+  for (let gy = 0; gy < H; gy += 40){ x.beginPath(); x.moveTo(0, gy+.5); x.lineTo(W, gy+.5); x.stroke(); }
+  x.globalAlpha = 1;
+
+  // tiles (dark-filtered OSM). Silently skipped where the host blocks them.
+  let tilesShown = false;
+  if (tileErrors < 4){
+    const tz = clamp(Math.round(zf), 0, 18), n = 2**tz, ts = scale/n;
+    const tx0 = Math.floor((cx - W/2/scale)*n), tx1 = Math.floor((cx + W/2/scale)*n);
+    const ty0 = Math.floor((cy - H/2/scale)*n), ty1 = Math.floor((cy + H/2/scale)*n);
+    if ((tx1-tx0+1)*(ty1-ty0+1) <= 48){
+      x.save(); x.filter = "invert(1) hue-rotate(180deg) brightness(.8) contrast(.85) saturate(.5)";
+      for (let tx = tx0; tx <= tx1; tx++) for (let ty = ty0; ty <= ty1; ty++){
+        if (ty < 0 || ty >= n) continue;
+        const url = `https://tile.openstreetmap.org/${tz}/${((tx % n) + n) % n}/${ty}.png`;
+        let t = tileCache.get(url);
+        if (!t){ t = { img:new Image(), ok:false }; t.img.onload = () => { t.ok = true; drawMapSoon(); }; t.img.onerror = () => { tileErrors++; }; t.img.src = url; tileCache.set(url, t); }
+        if (t.ok){ x.drawImage(t.img, (tx/n - cx)*scale + W/2, (ty/n - cy)*scale + H/2, ts + .6, ts + .6); tilesShown = true; }
+      }
+      x.restore();
+    }
+  }
+
+  // zones
+  near.forEach(z => {
+    const [px, py] = P(z.lat, z.lon), r = z.r/mPerPx, c = z.home ? col("--amber") : col("--cool");
+    x.beginPath(); x.arc(px, py, r, 0, Math.PI*2);
+    x.fillStyle = c; x.globalAlpha = .12; x.fill(); x.globalAlpha = 1;
+    x.setLineDash([5, 4]); x.strokeStyle = c; x.lineWidth = 1.5; x.stroke(); x.setLineDash([]);
+    x.fillStyle = c; x.font = "600 12px " + col("--f-body"); x.textAlign = "center";
+    x.fillText(z.name, px, py - r - 6 < 12 ? py + r + 14 : py - r - 6);
+  });
+
+  // route
+  if (route.length > 1){
+    x.lineJoin = "round"; x.lineCap = "round";
+    x.strokeStyle = col("--ground"); x.lineWidth = 6.5; x.beginPath();
+    route.forEach((p, i) => { const [px, py] = P(p.lat, p.lon); i ? x.lineTo(px, py) : x.moveTo(px, py); }); x.stroke();
+    x.strokeStyle = col("--amber"); x.lineWidth = 3.5; x.stroke();
+    const [sx, sy] = P(route[0].lat, route[0].lon);
+    x.fillStyle = col("--ok"); x.beginPath(); x.arc(sx, sy, 5, 0, Math.PI*2); x.fill();
+    if (mapRide){ const e = route[route.length-1], [ex, ey] = P(e.lat, e.lon); x.fillStyle = col("--red"); x.beginPath(); x.arc(ex, ey, 5, 0, Math.PI*2); x.fill(); }
+  }
+  // current position
+  if (cur){
+    const [px, py] = P(cur.lat, cur.lon);
+    if (!gps.demo && gps.acc){ x.beginPath(); x.arc(px, py, Math.max(6, gps.acc/mPerPx), 0, Math.PI*2); x.fillStyle = col("--cool"); x.globalAlpha = .15; x.fill(); x.globalAlpha = 1; }
+    x.beginPath(); x.arc(px, py, 7, 0, Math.PI*2); x.fillStyle = col("--ink"); x.fill();
+    x.beginPath(); x.arc(px, py, 4.5, 0, Math.PI*2); x.fillStyle = col("--cool"); x.fill();
+  }
+  // scale bar
+  const nice = [20,50,100,200,500,1000,2000,5000,10000,20000,50000,100000];
+  const m = nice.find(v => v/mPerPx >= 60) || nice[nice.length-1], len = m/mPerPx;
+  x.strokeStyle = col("--ink"); x.lineWidth = 2; x.beginPath(); x.moveTo(12, H-14); x.lineTo(12+len, H-14); x.moveTo(12, H-19); x.lineTo(12, H-9); x.moveTo(12+len, H-19); x.lineTo(12+len, H-9); x.stroke();
+  x.fillStyle = col("--ink"); x.font = "600 11px " + col("--f-body"); x.textAlign = "left";
+  x.fillText(m >= 1000 ? m/1000 + " km" : m + " m", 12, H-22);
+  if (tilesShown){ x.fillStyle = col("--muted"); x.font = "10px " + col("--f-body"); x.textAlign = "right"; x.fillText("© OpenStreetMap", W-8, H-8); }
+
+  // meta line
+  let len2 = 0; for (let i = 1; i < route.length; i++) len2 += hav(route[i-1], route[i]);
+  const h = homeZone(), bits = [`Laluan <b>${fmtDist(len2/1000)}</b>`];
+  if (!mapRide && h && cur) bits.push(`Dari ${esc(h.name)} <b>${fmtDist(hav(cur, h)/1000)}</b>`);
+  if (!mapRide && gps.on && gps.acc) bits.push(`GPS <b>±${Math.round(gps.acc)} m</b>`);
+  if (mapRide) bits.push(`<b>${route.length}</b> titik`);
+  $("#mapMeta").innerHTML = bits.join(" · ");
+}
+
+/* ---------- trip strip ---------- */
+function updateTrip(){
+  $("#tripRide").textContent = ride ? ride.dist.toFixed(1) + " km" : "Tak rakam";
+  $("#tripOdo").textContent = odo.set ? Math.floor(odo.km).toLocaleString("en-US") + " km" : "Belum set";
+  const h = homeZone(), p = gps.fix;
+  $("#tripHomeK").textContent = h ? "Dari " + h.name.toLowerCase() : "Dari rumah";
+  $("#tripHome").textContent = h ? (p ? fmtDist(hav(p, h)/1000) : "Tiada GPS") : "Belum set";
+}
+
+/* ---------- odometer + service reminders ---------- */
+const SVC_DEF = [
+  { id:"oil",   name:"Minyak enjin",               every:3000 },
+  { id:"oilf",  name:"Penapis minyak",             every:6000 },
+  { id:"chain", name:"Rantai — bersih & pelincir", every:500 },
+  { id:"air",   name:"Penapis udara",              every:6000 },
+  { id:"plug",  name:"Palam pencucuh",             every:10000 },
+];
+const svcSaved = store.get("t250x_svc", {});
+const svc = SVC_DEF.map(d => Object.assign({}, d, { last:0 }, svcSaved[d.id] || {}));
+function saveSvc(){ const o = {}; svc.forEach(s => o[s.id] = { every:s.every, last:s.last }); store.set("t250x_svc", o); }
+const svcLeft = s => s.last + s.every - odo.km;
+const svcState = s => { const l = svcLeft(s); return l <= 0 ? "due" : l <= Math.max(100, s.every*0.1) ? "soon" : "ok"; };
+const km = v => Math.round(v).toLocaleString("en-US");
+function renderService(force){
+  $("#odoVal").textContent = Math.floor(odo.km).toLocaleString("en-US");
+  const ul = $("#svcList");
+  if (force || !ul.contains(document.activeElement)){
+    if (!odo.set) ul.innerHTML = `<li class="empty" style="border:0;background:none;padding:0;display:block">Masukkan bacaan odometer motor di atas dulu, supaya baki servis dikira dari km yang betul.</li>`;
+    else ul.innerHTML = svc.map(s => {
+      const l = svcLeft(s), st = svcState(s), f = clamp(1 - l/s.every, 0, 1);
+      return `<li data-st="${st}" data-id="${s.id}">
+        <div class="hd"><span class="grow t">${s.name}</span><span class="left">${l <= 0 ? "Lewat " + km(-l) + " km" : "Baki " + km(l) + " km"}</span></div>
+        <div class="bar"><i style="width:${(f*100).toFixed(1)}%"></i></div>
+        <div class="nums"><label>Setiap (km)<input type="number" inputmode="numeric" min="100" step="100" data-f="every" value="${s.every}"></label>
+        <label>Terakhir buat pada (km)<input type="number" inputmode="numeric" min="0" data-f="last" value="${Math.round(s.last)}"></label></div>
+        <div class="row"><button class="btn sm" data-done>Dah buat sekarang</button></div></li>`;
+    }).join("");
+  }
+  const b = $("#svcBanner");
+  if (!odo.set){ b.hidden = true; return; }
+  const due = svc.filter(s => svcState(s) === "due"), soon = svc.filter(s => svcState(s) === "soon");
+  if (due.length){ b.hidden = false; b.innerHTML = `<div><b>Servis lewat:</b> ${due.map(s => `${s.name} (lewat ${km(-svcLeft(s))} km)`).join(", ")}.</div>`; }
+  else if (soon.length){ b.hidden = false; b.innerHTML = `<div><b>Servis hampir:</b> ${soon.map(s => `${s.name} (baki ${km(svcLeft(s))} km)`).join(", ")}.</div>`; }
+  else b.hidden = true;
+}
+$("#svcList").addEventListener("change", e => {
+  const inp = e.target.closest("input[data-f]"); if (!inp) return;
+  const s = svc.find(x => x.id === inp.closest("li").dataset.id);
+  const v = parseFloat(inp.value);
+  if (!isNaN(v) && v >= 0){ s[inp.dataset.f] = inp.dataset.f === "every" ? Math.max(100, v) : v; saveSvc(); }
+  renderService(true);
+});
+$("#svcList").addEventListener("click", e => {
+  if (!e.target.closest("[data-done]")) return;
+  const s = svc.find(x => x.id === e.target.closest("li").dataset.id);
+  s.last = odo.km; saveSvc(); renderService(true);
+  toast(`${s.name} ditanda siap pada ${km(odo.km)} km.`);
+});
+$("#odoForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const v = parseFloat($("#odoIn").value);
+  if (isNaN(v) || v < 0){ toast("Masukkan nombor km dari meter motor."); return; }
+  const first = !odo.set;
+  odo.km = v; odo.set = true; store.set("t250x_odo", odo); $("#odoIn").value = "";
+  if (first && svc.every(s => s.last === 0)){ svc.forEach(s => s.last = v); saveSvc(); toast("Odometer disimpan. Semua servis dianggap baru dibuat — ubah 'Terakhir buat pada' kalau tak betul.", 6500); }
+  else toast("Odometer dikemas kini.");
+  renderService(true); updateTrip();
+});
+window.addEventListener("pagehide", () => store.set("t250x_odo", odo));
+
+/* ---------- boot ---------- */
+// warm the demo so the first frame looks like a ride in progress (route, history, zone state)
+gps.demo = true;
+for (let i=0;i<60;i++) simStep(0.1);
+sim.coolant = 78;
+for (let i=0;i<180;i++){
+  simStep(1/3); simStep(1/3); simStep(1/3);
+  const before = gpsDeltaKm;
+  onFix(sim.lat, sim.lon, 5, null, true);
+  history.push({rpm:live.rpm, spd:live.speed, temp:live.coolant});
+  if (ride){ ride.secs++; ride.dist += gpsDeltaKm - before; ride.maxS = Math.max(ride.maxS, live.speed); ride.maxR = Math.max(ride.maxR, live.rpm); ride.maxT = Math.max(ride.maxT ?? -99, live.coolant); }
+}
+gpsDeltaKm = 0;
+booting = false;
+startDemo();
+renderEvents(); renderService(true); updateTrip(); updateRideStats();
+wakeLock();
+// installed app: if real GPS was on last time, go straight back to it
+if (store.get("t250x_autogps", false)) startGps();
+})();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+}
+</script>
+</body>
+</html>
