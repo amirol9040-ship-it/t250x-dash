@@ -2,6 +2,7 @@
 <html lang="ms">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ie5Hig3xjoQBpnr81bPdxRQaFCnFQXpVhYrL7+YMeBM=' 'sha256-3VzmxQeLbzBWdnv2Q4KFB5ofWsnUXw3/8gHnMDhw9ZA=' 'sha256-3BkuVfgfOD0+h83GnbopUXy+Mkv9A9V2x/xMhYWFNLk=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -92,13 +93,14 @@ button{cursor:pointer}
 .tick{stroke:var(--muted);stroke-width:2}
 .tick.minor{stroke:var(--line);stroke-width:1.5}
 .tick.red{stroke:var(--red)}
-.tlabel{fill:var(--muted);font-family:var(--f-display);font-size:14px;font-weight:600;text-anchor:middle;dominant-baseline:middle}
+.tlabel{fill:var(--muted);font-family:var(--f-display);font-size:11px;font-weight:600;text-anchor:middle;dominant-baseline:middle}
 .tlabel.red{fill:var(--red)}
-.hub-spd{fill:var(--ink);font-family:var(--f-display);font-weight:700;font-size:70px;text-anchor:middle;font-variant-numeric:tabular-nums}
-.hub-unit{fill:var(--muted);font-family:var(--f-display);font-size:13px;letter-spacing:.18em;text-anchor:middle}
-.hub-rpm{fill:var(--amber);font-family:var(--f-display);font-weight:600;font-size:22px;text-anchor:middle;font-variant-numeric:tabular-nums}
+.hub-spd{fill:var(--ink);font-family:var(--f-display);font-weight:700;font-size:104px;text-anchor:middle;font-variant-numeric:tabular-nums}
+.hub-spd.three{font-size:84px}
+.hub-unit{fill:var(--muted);font-family:var(--f-display);font-weight:600;font-size:15px;letter-spacing:.18em;text-anchor:middle}
+.hub-rpm{fill:var(--amber);font-family:var(--f-display);font-weight:600;font-size:20px;text-anchor:middle;font-variant-numeric:tabular-nums}
 .hub-rpm.hot{fill:var(--red)}
-.x1000{fill:var(--muted);font-family:var(--f-display);font-size:10px;letter-spacing:.14em;text-anchor:middle}
+.x1000{fill:var(--muted);font-size:10px;letter-spacing:.1em}
 
 /* tiles */
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -200,11 +202,16 @@ ol.steps b{color:var(--ink);font-weight:600}
 .rec::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--red);animation:pulse 1.2s infinite}
 @keyframes pulse{50%{opacity:.25}}
 /* trip strip */
-.trip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.odo{width:100%;display:flex;align-items:baseline;justify-content:space-between;gap:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:10px 14px;text-align:left}
+.odo .k{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.odo .v{font-family:var(--f-display);font-size:38px;line-height:1.05;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.odo .v small{font-size:16px;font-weight:600;color:var(--muted);margin-left:5px}
+.odo.unset .v{font-size:20px;color:var(--amber)}
+.trip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 .trip>div{padding:8px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .trip>div+div{border-left:1px solid var(--line)}
 .trip .k{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600;white-space:nowrap}
-.trip .v{font-family:var(--f-display);font-size:18px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trip .v{font-family:var(--f-display);font-size:22px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* map + lists */
 canvas.map{height:300px;border-radius:10px;background:var(--panel-2)}
@@ -245,9 +252,38 @@ canvas.map{height:300px;border-radius:10px;background:var(--panel-2)}
 .svc li[data-st="due"] .bar i{background:var(--red)}
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* login gate */
+html.locked .app,html.locked .nav,html.locked .sheet-bg{display:none!important}
+.gate{position:fixed;inset:0;z-index:100;background:var(--ground);display:flex;align-items:center;justify-content:center;overflow:auto;padding:max(24px,env(safe-area-inset-top,0px)) 16px max(24px,env(safe-area-inset-bottom,0px))}
+.gate-in{width:100%;max-width:340px;display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center;margin:auto}
+.gate-dial{width:132px;height:auto;fill:none;stroke-width:12}
+.gate h1{margin:0;font-family:var(--f-display);font-weight:700;font-size:30px;letter-spacing:.04em}
+.gate h1 span{color:var(--amber)}
+.gate p{margin:0;color:var(--muted);font-size:15px;line-height:1.5;text-wrap:balance}
+.gate p b{color:var(--ink);font-weight:600}
+.gate .err{color:var(--ink);border:1px solid color-mix(in srgb,var(--red) 55%,transparent);background:color-mix(in srgb,var(--red) 12%,var(--panel));border-radius:12px;padding:10px 12px;font-size:14px;width:100%}
+.gate .slot{min-height:44px;display:flex;justify-content:center;width:100%;color-scheme:light}
+.gate small{color:var(--muted);font-size:12.5px;line-height:1.5}
+.switch{justify-self:end;width:22px;height:22px;accent-color:var(--amber)}
+.field input.switch{width:22px}
 </style>
 </head>
 <body>
+<div class="gate" id="gate" hidden>
+  <div class="gate-in">
+    <svg class="gate-dial" viewBox="0 -6 140 118" aria-hidden="true"><path stroke="var(--panel-2)" d="M27.6 104.4A60 60 0 1 1 112.4 104.4"/><path stroke="var(--amber)" d="M27.6 104.4A60 60 0 0 1 103.3 12"/><path stroke="var(--red)" d="M127.6 45.5A60 60 0 0 1 112.4 104.4"/><path stroke="var(--amber)" stroke-width="5" stroke-linecap="round" d="M70 62L93 28"/><circle cx="70" cy="62" r="7" fill="var(--ink)" stroke="none"/></svg>
+    <h1>T250X <span>DASH</span></h1>
+    <p id="gateMsg"></p>
+    <div class="err" id="gateErr" role="alert" hidden></div>
+    <button class="btn primary big" id="gateUnlock" hidden>Buka kunci</button>
+    <div class="slot" id="gateGoogle" hidden></div>
+    <button class="btn" id="gateRetry" hidden>Cuba lagi</button>
+    <button class="linkbtn" id="gateUseGoogle" hidden>Log masuk dengan Google</button>
+    <small id="gateNote"></small>
+  </div>
+</div>
+
 <div class="app">
   <header class="top">
     <div class="brand">T250X <span>DASH</span></div>
@@ -268,21 +304,20 @@ canvas.map{height:300px;border-radius:10px;background:var(--panel-2)}
 
     <div class="shift" id="shift" aria-hidden="true"></div>
     <div class="gauge">
-      <svg id="gaugeSvg" viewBox="0 0 300 250" role="img" aria-label="Meter RPM dan kelajuan">
+      <svg id="gaugeSvg" viewBox="22 22 256 218" role="img" aria-label="Meter RPM dan kelajuan">
         <path id="gTrack" class="g-track"/>
         <path id="gRed" class="g-red"/>
         <path id="gVal" class="g-val" pathLength="1000" stroke-dasharray="0 1000"/>
         <g id="gTicks"></g>
-        <text class="hub-spd" x="150" y="150" id="spdTxt">0</text>
-        <text class="hub-unit" x="150" y="172">KM/J</text>
-        <text class="hub-rpm" x="150" y="214" id="rpmTxt">0</text>
-        <text class="x1000" x="150" y="232">RPM</text>
+        <text class="hub-spd" x="150" y="186" id="spdTxt">0</text>
+        <text class="hub-unit" x="150" y="208">KM/J</text>
+        <text class="hub-rpm" x="150" y="234"><tspan id="rpmTxt">0</tspan><tspan class="x1000" dx="5">RPM</tspan></text>
       </svg>
     </div>
 
+    <button class="odo unset" id="odoBig"><span class="k">Odometer</span><span class="v" id="tripOdo">—</span></button>
     <div class="trip">
       <div><span class="k">Ride</span><span class="v" id="tripRide">—</span></div>
-      <div><span class="k">Odometer</span><span class="v" id="tripOdo">—</span></div>
       <div><span class="k" id="tripHomeK">Dari rumah</span><span class="v" id="tripHome">—</span></div>
     </div>
 
@@ -386,6 +421,14 @@ canvas.map{height:300px;border-radius:10px;background:var(--panel-2)}
 
   <!-- SETTINGS -->
   <section class="view" id="v-set" hidden>
+    <div class="card" id="accCard" hidden>
+      <h2>Akaun dan keselamatan</h2>
+      <div><b id="accName"></b><p id="accMail"></p></div>
+      <p id="accUntil"></p>
+      <div class="field"><label for="accLock">Kunci dengan cap jari<small id="accLockNote"></small></label><input class="switch" id="accLock" type="checkbox"></div>
+      <div class="row"><button class="btn" id="accOut">Log keluar</button><button class="btn danger" id="accWipe">Padam semua data</button></div>
+      <p>Padam semua data buang ride, zon, odometer, tetapan dan akaun dari phone ni. Tak boleh dikembalikan.</p>
+    </div>
     <div class="card">
       <h2>Cara sambung ke motor</h2>
       <ol class="steps">
@@ -457,8 +500,177 @@ canvas.map{height:300px;border-radius:10px;background:var(--panel-2)}
 <div class="toast" id="toast" role="status"></div>
 
 <script>
+/* ---------- login gate: Google sign-in + phone screen lock ----------
+   Runs before the app. The app waits on T250X.ready, so no GPS, Bluetooth or saved data is touched until then.
+   GOOGLE_CLIENT_ID and ALLOWED are filled in by build.rb; with no client ID (preview) the gate stays open. */
 (() => {
 "use strict";
+const GOOGLE_CLIENT_ID = "802765027765-fq78th5hthg80n1b1qmvd78p6c402iad.apps.googleusercontent.com";
+const ALLOWED = ["x_Z-SShHlRG3K_X-266eyRhZihX97nhA686n5zX2k5Y"];            // SHA-256 of "t250x:" + email; empty = any Google account
+const SESSION_DAYS = 30;       // after this, Google login is needed again
+const RELOCK_MS = 5*60*1000;   // time in the background before the screen lock comes back
+const $ = s => document.querySelector(s);
+const get = k => { try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } };
+const set = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} };
+const del = k => { try{ localStorage.removeItem(k); }catch(e){} };
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const unb64 = s => Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")), c => c.charCodeAt(0));
+const rand = n => crypto.getRandomValues(new Uint8Array(n));
+const sha = async s => b64(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
+const mask = e => e.replace(/^(.{2}).*(@.*)$/, "$1•••$2");
+
+let open; const api = window.T250X = { ready:new Promise(r => open = r), busy:() => false, onToast(){}, wiped:false, login:!!GOOGLE_CLIENT_ID };
+if (!GOOGLE_CLIENT_ID){ open(); return; }
+
+const html = document.documentElement;
+html.classList.add("locked");
+let locked = true, gsiLoad = null, nonce = null, hiddenAt = 0, asking = false;
+
+const session = () => { const a = get("t250x_auth"); return a && a.sub && a.until > Date.now() ? a : null; };
+const lock = () => get("t250x_lock");
+function err(msg){ $("#gateErr").hidden = !msg; $("#gateErr").textContent = msg || ""; }
+function pass(){ locked = false; err(""); $("#gate").hidden = true; html.classList.remove("locked"); fillCard(); open(); }
+function shut(){ locked = true; html.classList.add("locked"); $("#gate").hidden = false; }
+
+/* ----- Google ----- */
+function loadGsi(){
+  if (!gsiLoad) gsiLoad = new Promise((res, rej) => {
+    const s = document.createElement("script");
+    const t = setTimeout(() => rej(new Error("timeout")), 12000);
+    s.src = "https://accounts.google.com/gsi/client?hl=ms"; s.async = true;
+    s.onload = () => { clearTimeout(t); res(); };
+    s.onerror = () => { clearTimeout(t); s.remove(); rej(new Error("load")); };
+    document.head.append(s);
+  }).catch(e => { gsiLoad = null; throw e; });
+  return gsiLoad;
+}
+async function showLogin(){
+  shut(); err("");
+  const owner = get("t250x_owner");
+  $("#gateMsg").innerHTML = "Log masuk dengan akaun Google kau untuk buka dashboard.";
+  if (owner) $("#gateMsg").append(" App ni milik ", Object.assign(document.createElement("b"), {textContent:owner.hint}), ".");
+  $("#gateNote").textContent = owner ? "" : "Akaun pertama yang log masuk jadi pemilik app dalam phone ni. Data ride kekal dalam phone, tak dihantar ke Google.";
+  $("#gateUnlock").hidden = $("#gateRetry").hidden = $("#gateUseGoogle").hidden = true;
+  const slot = $("#gateGoogle"); slot.hidden = false; slot.textContent = "Memuatkan…";
+  try{
+    await loadGsi();
+    nonce = b64(rand(16));
+    google.accounts.id.initialize({ client_id:GOOGLE_CLIENT_ID, callback:onCredential, nonce, auto_select:false });
+    slot.textContent = "";
+    google.accounts.id.renderButton(slot, { type:"standard", theme:"outline", size:"large", shape:"pill", text:"signin_with", width:280 });
+  }catch(e){
+    slot.hidden = true; $("#gateRetry").hidden = false;
+    err("Tak dapat hubungi Google. Log masuk perlukan internet, jadi semak data atau WiFi kau.");
+  }
+}
+async function onCredential(r){
+  let c;
+  try{ c = JSON.parse(new TextDecoder().decode(unb64(r.credential.split(".")[1]))); }catch(e){ return err("Jawapan Google tak dapat dibaca. Cuba lagi."); }
+  const good = c.aud === GOOGLE_CLIENT_ID && /^(https:\/\/)?accounts\.google\.com$/.test(c.iss) && c.nonce === nonce && c.exp*1000 > Date.now() - 60000 && c.sub && c.email && c.email_verified;
+  if (!good){ await showLogin(); return err("Log masuk tak sah. Semak tarikh dan masa phone, kemudian cuba lagi."); }
+  const email = c.email.toLowerCase();
+  if (ALLOWED.length && !ALLOWED.includes(await sha("t250x:" + email))) return err("Akaun " + email + " tak dibenarkan guna app ni.");
+  const id = await sha("t250x-owner:" + c.sub), owner = get("t250x_owner");
+  if (owner && owner.id !== id) return err("App dalam phone ni milik akaun lain (" + owner.hint + "). Pilih akaun tu untuk masuk.");
+  if (!owner) set("t250x_owner", { id, hint:mask(email) });
+  set("t250x_auth", { sub:c.sub, name:c.name || email, email, until:Date.now() + SESSION_DAYS*864e5 });
+  pass();
+}
+
+/* ----- phone screen lock (fingerprint / face / phone PIN) via WebAuthn ----- */
+async function lockSupported(){
+  try{ return !!window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); }catch(e){ return false; }
+}
+async function enrol(){
+  const a = session();
+  const c = await navigator.credentials.create({ publicKey:{
+    challenge:rand(32), rp:{ name:"T250X Dash" }, user:{ id:rand(16), name:a.email, displayName:a.name },
+    pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],
+    authenticatorSelection:{ authenticatorAttachment:"platform", userVerification:"required", residentKey:"discouraged" },
+    attestation:"none", timeout:60000 } });
+  set("t250x_lock", { id:b64(c.rawId) });
+}
+async function verify(){
+  const challenge = rand(32);
+  const a = await navigator.credentials.get({ publicKey:{ challenge, allowCredentials:[{ type:"public-key", id:unb64(lock().id), transports:["internal"] }], userVerification:"required", timeout:60000 } });
+  const cd = JSON.parse(new TextDecoder().decode(a.response.clientDataJSON));
+  const verified = (new Uint8Array(a.response.authenticatorData)[32] & 4) !== 0;
+  if (cd.challenge !== b64(challenge) || cd.origin !== location.origin || !verified) throw new Error("verify");
+}
+function showLock(auto){
+  shut(); err("");
+  $("#gateMsg").textContent = "Guna cap jari atau kunci skrin phone untuk buka.";
+  $("#gateNote").textContent = "";
+  $("#gateGoogle").hidden = $("#gateRetry").hidden = true;
+  $("#gateUnlock").hidden = $("#gateUseGoogle").hidden = false;
+  if (auto) unlock(true);
+}
+async function unlock(quiet){
+  if (asking) return; asking = true; err("");
+  try{ await verify(); pass(); }
+  catch(e){ if (!quiet) err("Tak dapat sahkan. Cuba lagi, atau log masuk dengan Google."); }
+  asking = false;
+}
+$("#gateUnlock").addEventListener("click", () => unlock(false));
+$("#gateUseGoogle").addEventListener("click", showLogin);
+$("#gateRetry").addEventListener("click", showLogin);
+
+function enter(auto){
+  if (!session()) return showLogin();
+  if (lock()) return showLock(auto);
+  pass();
+}
+// lock again after a while in the background, but never in the middle of a ride
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden){ hiddenAt = Date.now(); return; }
+  if (locked || !hiddenAt || api.busy()) return;
+  if (!session()) showLogin();
+  else if (lock() && Date.now() - hiddenAt > RELOCK_MS) showLock(true);
+});
+
+/* ----- account card in Tetapan ----- */
+let say = () => {}; api.onToast = f => { say = f; };
+async function fillCard(){
+  const a = session(); if (!a) return;
+  $("#accCard").hidden = false;
+  $("#accName").textContent = a.name; $("#accMail").textContent = a.email;
+  $("#accUntil").textContent = "Log masuk sah hingga " + new Date(a.until).toLocaleDateString("ms-MY",{day:"numeric",month:"long",year:"numeric"});
+  $("#accLock").checked = !!lock();
+  const ok = await lockSupported();
+  $("#accLock").disabled = !ok && !lock();
+  $("#accLockNote").textContent = ok ? "Minta cap jari atau PIN phone bila app dibuka, atau lepas 5 minit di latar belakang" : "Phone atau pelayar ni tak sokong. Pasang kunci skrin phone dulu";
+}
+$("#accLock").addEventListener("change", async e => {
+  const el = e.target, want = el.checked; el.disabled = true;
+  try{
+    if (want){ await enrol(); say("Kunci app dihidupkan."); }
+    else { await verify(); del("t250x_lock"); say("Kunci app dimatikan."); }
+  }catch(x){ say("Tak dapat sahkan, jadi tetapan kunci tak berubah."); }
+  el.checked = !!lock(); el.disabled = false;
+});
+$("#accOut").addEventListener("click", () => {
+  if (api.busy()) return say("Hentikan ride dan putuskan OBD dulu sebelum log keluar.");
+  del("t250x_auth"); del("t250x_lock");
+  location.reload();
+});
+let wipeT = 0;
+$("#accWipe").addEventListener("click", e => {
+  const b = e.currentTarget;
+  if (Date.now() - wipeT > 5000){
+    wipeT = Date.now(); b.textContent = "Tekan sekali lagi untuk padam";
+    setTimeout(() => { b.textContent = "Padam semua data"; }, 5000); return;
+  }
+  api.wiped = true;
+  try{ Object.keys(localStorage).filter(k => k.startsWith("t250x_")).forEach(k => localStorage.removeItem(k)); }catch(x){}
+  location.reload();
+});
+enter(true);
+})();
+</script>
+<script>
+(async () => {
+"use strict";
+await T250X.ready;   // wait for login
 const $ = s => document.querySelector(s);
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -466,7 +678,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* ---------- storage (best-effort) ---------- */
 const store = {
   get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
-  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+  set(k, v){ if (T250X.wiped) return; try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
 };
 
 /* ---------- settings ---------- */
@@ -526,9 +738,9 @@ function buildGauge(){
   let g = "";
   for (let v=0; v<=S.gaugeMax; v+=500){
     const f=v/S.gaugeMax, major = v%1000===0, red = v>=S.redline;
-    const [x0,y0]=pt(degOf(f), R-10), [x1,y1]=pt(degOf(f), R-(major?22:16));
+    const [x0,y0]=pt(degOf(f), R-10), [x1,y1]=pt(degOf(f), R-(major?17:13));
     g += `<line class="tick ${major?"":"minor"} ${red&&major?"red":""}" x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}"/>`;
-    if (major){ const [lx,ly]=pt(degOf(f), R-34); g += `<text class="tlabel ${red?"red":""}" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}">${v/1000}</text>`; }
+    if (major){ const [lx,ly]=pt(degOf(f), R-26); g += `<text class="tlabel ${red?"red":""}" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}">${v/1000}</text>`; }
   }
   $("#gTicks").innerHTML = g;
 }
@@ -560,8 +772,9 @@ function render(){
   const f = clamp(shownRpm/S.gaugeMax, 0, 1);
   const hot = live.rpm >= S.redline;
   const gv = $("#gVal"); gv.setAttribute("stroke-dasharray", `${(f*1000).toFixed(1)} 1000`); gv.classList.toggle("hot", hot);
-  $("#spdTxt").textContent = live.speed==null ? "—" : Math.round(live.speed);
-  const rt = $("#rpmTxt"); rt.classList.toggle("hot", hot);
+  const sp = live.speed==null ? "—" : String(Math.round(live.speed)), st = $("#spdTxt");
+  st.textContent = sp; st.classList.toggle("three", sp.length > 2); st.setAttribute("y", sp.length > 2 ? 179 : 186);
+  const rt = $("#rpmTxt"); rt.parentNode.classList.toggle("hot", hot);
   rt.textContent = (Math.round(live.rpm/10)*10).toLocaleString("en-US");
   // shift lights: from redline-2400 to redline
   const start = S.redline - 2400, n = clamp(Math.floor((live.rpm-start)/(2400/LEDS))+1, 0, LEDS);
@@ -1352,7 +1565,9 @@ function drawMap(){
 /* ---------- trip strip ---------- */
 function updateTrip(){
   $("#tripRide").textContent = ride ? ride.dist.toFixed(1) + " km" : "Tak rakam";
-  $("#tripOdo").textContent = odo.set ? Math.floor(odo.km).toLocaleString("en-US") + " km" : "Belum set";
+  $("#odoBig").classList.toggle("unset", !odo.set);
+  if (odo.set) $("#tripOdo").innerHTML = (Math.floor(odo.km*10)/10).toLocaleString("en-US",{minimumFractionDigits:1,maximumFractionDigits:1}) + "<small>km</small>";
+  else $("#tripOdo").textContent = "Tekan untuk set";
   const h = homeZone(), p = gps.fix;
   $("#tripHomeK").textContent = h ? "Dari " + h.name.toLowerCase() : "Dari rumah";
   $("#tripHome").textContent = h ? (p ? fmtDist(hav(p, h)/1000) : "Tiada GPS") : "Belum set";
@@ -1417,6 +1632,7 @@ $("#odoForm").addEventListener("submit", e => {
   else toast("Odometer dikemas kini.");
   renderService(true); updateTrip();
 });
+$("#odoBig").addEventListener("click", () => { showView("log"); $("#odoForm").scrollIntoView({block:"center"}); });
 window.addEventListener("pagehide", () => store.set("t250x_odo", odo));
 
 /* ---------- boot ---------- */
@@ -1433,6 +1649,8 @@ for (let i=0;i<180;i++){
 }
 gpsDeltaKm = 0;
 booting = false;
+T250X.busy = () => mode === "ble" || (!!ride && mode !== "demo");
+T250X.onToast(toast);
 startDemo();
 renderEvents(); renderService(true); updateTrip(); updateRideStats();
 wakeLock();

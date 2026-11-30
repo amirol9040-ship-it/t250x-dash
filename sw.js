@@ -1,5 +1,5 @@
-// T250X Dash offline cache — version 202611282021
-const CACHE = "t250x-202611282021";
+// T250X Dash offline cache — version 202611301623
+const CACHE = "t250x-202611301623";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)));
