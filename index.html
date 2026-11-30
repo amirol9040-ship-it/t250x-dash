@@ -2,7 +2,7 @@
 <html lang="ms">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ie5Hig3xjoQBpnr81bPdxRQaFCnFQXpVhYrL7+YMeBM=' 'sha256-3VzmxQeLbzBWdnv2Q4KFB5ofWsnUXw3/8gHnMDhw9ZA=' 'sha256-3BkuVfgfOD0+h83GnbopUXy+Mkv9A9V2x/xMhYWFNLk=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-ie5Hig3xjoQBpnr81bPdxRQaFCnFQXpVhYrL7+YMeBM=' 'sha256-HOyIJ3sjG0g9GklE66tRc8BnVmL4Y/ODnveSDJ6cBUo=' 'sha256-3BkuVfgfOD0+h83GnbopUXy+Mkv9A9V2x/xMhYWFNLk=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self' https://accounts.google.com/gsi/; frame-src https://accounts.google.com/gsi/; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icon-192.png">
@@ -202,11 +202,33 @@ ol.steps b{color:var(--ink);font-weight:600}
 .rec::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--red);animation:pulse 1.2s infinite}
 @keyframes pulse{50%{opacity:.25}}
 /* trip strip */
-.odo{width:100%;display:flex;align-items:baseline;justify-content:space-between;gap:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:10px 14px;text-align:left}
-.odo .k{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}
-.odo .v{font-family:var(--f-display);font-size:38px;line-height:1.05;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-.odo .v small{font-size:16px;font-weight:600;color:var(--muted);margin-left:5px}
-.odo.unset .v{font-size:20px;color:var(--amber)}
+.odostrip{width:100%;display:flex;align-items:baseline;justify-content:space-between;gap:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:10px 14px;text-align:left}
+.odostrip .k{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.odostrip .v{font-family:var(--f-display);font-size:38px;line-height:1.05;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.odostrip .v small{font-size:16px;font-weight:600;color:var(--muted);margin-left:5px}
+.odostrip.unset .v{font-size:20px;color:var(--amber)}
+/* fuel */
+.fuel{width:100%;display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:10px 14px 12px;text-align:left}
+.fuel .top2{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.fuel .k{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.fuel .v{font-family:var(--f-display);font-size:30px;line-height:1.05;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fuel .v small{font-size:15px;font-weight:600;color:var(--muted);margin-left:5px}
+.fuel .fb{height:10px;border-radius:5px;background:var(--panel-2);overflow:hidden}
+.fuel .fb i{display:block;height:100%;width:0;border-radius:5px;background:var(--ok);transition:width .4s}
+.fuel .sub{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.fuel[data-st="warn"] .fb i{background:var(--warn)}
+.fuel[data-st="low"]{border-color:color-mix(in srgb,var(--red) 60%,transparent)}
+.fuel[data-st="low"] .fb i{background:var(--red)}
+.fuel[data-st="low"] .v{color:var(--red)}
+.fuel[data-st="unset"] .v{font-size:20px;color:var(--amber)}
+.fuel[data-st="unset"] .fb,.fuel[data-st="unset"] .sub{display:none}
+#fuelCard,#odoForm{scroll-margin-top:calc(72px + env(safe-area-inset-top,0px))}
+.frm{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.frm label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--muted);min-width:0}
+.frm input[type="number"]{width:100%;background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-size:16px;color:var(--ink);font-variant-numeric:tabular-nums}
+.frm .chkl{flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink);align-self:end;padding-bottom:8px}
+.frm .chkl input{width:20px;height:20px;accent-color:var(--amber);flex:none}
+.frm .btn{grid-column:1/-1}
 .trip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;background:var(--panel)}
 .trip>div{padding:8px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .trip>div+div{border-left:1px solid var(--line)}
@@ -315,7 +337,8 @@ html.locked .app,html.locked .nav,html.locked .sheet-bg{display:none!important}
       </svg>
     </div>
 
-    <button class="odo unset" id="odoBig"><span class="k">Odometer</span><span class="v" id="tripOdo">—</span></button>
+    <button class="odostrip unset" id="odoBig"><span class="k">Odometer</span><span class="v" id="tripOdo">—</span></button>
+    <button class="fuel" id="fuelBig" data-st="unset"><span class="top2"><span class="k">Minyak</span><span class="v" id="fuelKm">—</span></span><span class="fb"><i id="fuelBar"></i></span><span class="sub"><span id="fuelL"></span><span id="fuelSrc"></span></span></button>
     <div class="trip">
       <div><span class="k">Ride</span><span class="v" id="tripRide">—</span></div>
       <div><span class="k" id="tripHomeK">Dari rumah</span><span class="v" id="tripHome">—</span></div>
@@ -374,6 +397,26 @@ html.locked .app,html.locked .nav,html.locked .sheet-bg{display:none!important}
       </form>
       <p>Odometer app bertambah sendiri ikut GPS atau data laju OBD (mod demo tak dikira). Samakan dengan meter motor sekali-sekala. Jarak servis di bawah ialah anggaran biasa; ubah ikut buku manual T250X.</p>
       <ul class="list svc" id="svcList"></ul>
+    </div>
+    <div class="card" id="fuelCard">
+      <h2>Minyak</h2>
+      <div class="field"><label for="fTank">Saiz tangki<small>Liter, T250X 11.7</small></label><input id="fTank" type="number" inputmode="decimal" step="0.1" min="1" max="40" placeholder="cth: 14"></div>
+      <div class="field"><label for="fKml">Purata awal<small>km/L, diguna sehingga app tahu purata sebenar</small></label><input id="fKml" type="number" inputmode="decimal" step="0.5" min="8" max="80"></div>
+      <div class="field"><label for="fLow">Amaran minyak rendah<small>km, amaran bila baki jarak kurang dari ni</small></label><input id="fLow" type="number" inputmode="numeric" step="5" min="10" max="200"></div>
+      <div class="field"><label for="fNow">Paras sekarang<small>Ikut meter motor, kalau belum isi penuh</small></label>
+        <select id="fNow"><option value="">Pilih…</option><option value="100">Penuh</option><option value="75">¾</option><option value="50">½</option><option value="25">¼</option><option value="10">Hampir habis</option></select></div>
+    </div>
+    <div class="card">
+      <h2>Isi minyak</h2>
+      <form class="frm" id="fillForm">
+        <label>Liter<input type="number" id="fL" inputmode="decimal" step="0.01" min="0.1" max="40"></label>
+        <label>Harga (RM)<input type="number" id="fRm" inputmode="decimal" step="0.01" min="0" max="500"></label>
+        <label>Odometer motor (km)<input type="number" id="fOdo" inputmode="numeric" min="0" max="999999"></label>
+        <label class="chkl"><input type="checkbox" id="fFull" checked>Isi penuh</label>
+        <button class="btn primary" type="submit">Simpan</button>
+      </form>
+      <div class="stats" id="fStats"></div>
+      <ul class="list" id="fills"></ul>
     </div>
     <div class="card">
       <div class="row"><h2>Ride sekarang</h2><div class="spacer"></div>
@@ -797,6 +840,7 @@ function render(){
   const al = [];
   if (c!=null && c>=S.tempWarn) al.push(`<b>Enjin panas: ${c.toFixed(0)}°C.</b> Berhenti di tempat selamat dan biar enjin sejuk.`);
   if (v!=null && v<S.voltWarn) al.push(`<b>Voltan bateri rendah: ${v.toFixed(1)} V.</b> Periksa bateri atau sistem cas.`);
+  if (fuelLow) al.push("<b>Minyak rendah.</b> " + $("#fuelKm").textContent.replace("km lagi", " km lagi") + ".");
   const ab = $("#alertBanner"); ab.hidden = al.length===0; if (al.length) ab.innerHTML = "<div>"+al.join("<br>")+"</div>";
 }
 setInterval(render, 100);
@@ -992,7 +1036,7 @@ function stopDemo(){
   if (gps.demo){ gps.demo = false; gps.fix = null; gps.last = null; routeLive = []; resetZoneState(); if (ride && ride.demo) stopRide(); }
   renderZones(); renderGpsUi();
 }
-function resetLive(){ Object.assign(live,{rpm:0,speed:0,coolant:null,volt:null,throttle:null,load:null,iat:null}); }
+function resetLive(){ Object.assign(live,{rpm:0,speed:0,coolant:null,volt:null,throttle:null,load:null,iat:null,fuelPct:null}); fuelSamples = []; }
 
 /* ---------- status ---------- */
 function setStatus(s, text){ const p=$("#status"); p.dataset.s=s; p.textContent=text; }
@@ -1061,6 +1105,7 @@ const PIDS = {
   "05":{k:"coolant", n:1, f:b=>b[0]-40},
   "04":{k:"load", n:1, f:b=>b[0]*100/255},
   "0F":{k:"iat", n:1, f:b=>b[0]-40},
+  "2F":{k:"fuelPct", n:1, f:b=>b[0]*100/255},
 };
 const PIDNAME = {"04":"Beban enjin","05":"Suhu coolant","06":"Fuel trim (S)","07":"Fuel trim (L)","0B":"Tekanan MAP","0C":"RPM","0D":"Laju","0E":"Timing","0F":"Suhu udara","10":"MAF","11":"Throttle","13":"O2 sensor","14":"O2 B1S1","1C":"Standard OBD","1F":"Masa enjin hidup","21":"Jarak dgn MIL","2F":"Paras minyak","33":"Tekanan udara","42":"Voltan ECU","46":"Suhu luar","5C":"Suhu minyak enjin"};
 const sup = p => supported.size===0 || supported.has(parseInt(p,16));
@@ -1159,6 +1204,7 @@ async function pollLoop(){
     for (const p of ["0C","0D","11"]) if (sup(p)) await readPid(p);
     if (i % 6 === 0){
       for (const p of ["05","04","0F"]) if (sup(p)) await readPid(p);
+      if (supported.has(0x2F)){ live.fuelPct = null; await readPid("2F"); if (live.fuelPct != null) onFuelPct(live.fuelPct); }
       const v = await send("ATRV", 1500); const m = v.match(/(\d{1,2}\.\d)\s*V/i); if (m) live.volt = parseFloat(m[1]);
     }
     i++;
@@ -1564,6 +1610,7 @@ function drawMap(){
 
 /* ---------- trip strip ---------- */
 function updateTrip(){
+  renderFuel();
   $("#tripRide").textContent = ride ? ride.dist.toFixed(1) + " km" : "Tak rakam";
   $("#odoBig").classList.toggle("unset", !odo.set);
   if (odo.set) $("#tripOdo").innerHTML = (Math.floor(odo.km*10)/10).toLocaleString("en-US",{minimumFractionDigits:1,maximumFractionDigits:1}) + "<small>km</small>";
@@ -1572,6 +1619,123 @@ function updateTrip(){
   $("#tripHomeK").textContent = h ? "Dari " + h.name.toLowerCase() : "Dari rumah";
   $("#tripHome").textContent = h ? (p ? fmtDist(hav(p, h)/1000) : "Tiada GPS") : "Belum set";
 }
+
+/* ---------- fuel: level from the bike (PID 2F) when the ECU gives it, otherwise km since the last known level ---------- */
+const fuel = Object.assign({ tank:11.7, kml:30, low:40, fills:[], read:null }, store.get("t250x_fuel", {}));
+const saveFuel = () => store.set("t250x_fuel", fuel);
+let fuelSamples = [], fuelLow = false, fuelSaved = 0;
+const median = a => { const s = [...a].sort((x,y)=>x-y); return s[Math.floor(s.length/2)]; };
+// live level in %, steadied against sloshing; a constant 0 means the ECU lists the PID but has no sensor on it
+const fuelLive = () => mode === "ble" && fuelSamples.length >= 5 && median(fuelSamples) > 0.5 ? median(fuelSamples) : null;
+function onFuelPct(p){
+  fuelSamples.push(p); if (fuelSamples.length > 15) fuelSamples.shift();
+  const now = fuelLive(); if (now == null) return;
+  const prev = fuel.read && !fuel.read.manual ? fuel.read.pct : null;
+  if (prev != null && now - prev >= 12 && live.speed < 3){
+    if (fuel.tank) $("#fL").value = (fuel.tank*(now-prev)/100).toFixed(1);
+    notify(`Minyak naik dari ${Math.round(prev)}% ke ${Math.round(now)}%. Anggaran liter dah diisi di Ride log, tekan Simpan untuk rekod.`);
+    fuelSaved = 0;
+  }
+  if (Date.now() - fuelSaved > 60000){ fuelSaved = Date.now(); fuel.read = { pct:now, odo:odo.km, t:Date.now() }; saveFuel(); }
+}
+// full-to-full stretches: the only honest way to get km/L
+function fuelLegs(){
+  const legs = []; let from = null, L = 0, rm = 0, rmOk = true;
+  for (const f of fuel.fills){
+    if (from){ L += f.l; rm += f.rm || 0; if (!f.rm) rmOk = false; }
+    if (!f.full) continue;
+    if (from){
+      const d = f.odo - from.odo, k = d/L;
+      if (k >= 8 && k <= 80) legs.push({ t:f.t, d, L, k, rm:rmOk ? rm : null });
+    }
+    from = f; L = 0; rm = 0; rmOk = true;
+  }
+  return legs;
+}
+function fuelKml(){
+  const g = fuelLegs().slice(-5); if (!g.length) return { v:fuel.kml, real:false };
+  return { v:g.reduce((a,x)=>a+x.d,0)/g.reduce((a,x)=>a+x.L,0), real:true };
+}
+function fuelState(){
+  if (!fuel.tank) return null;
+  const kml = fuelKml(), pct = fuelLive();
+  if (pct != null) return done(fuel.tank*pct/100, "Bacaan motor");
+  if (!odo.set) return null;
+  const full = [...fuel.fills].reverse().find(f => f.full);
+  let a = full ? { l:fuel.tank, odo:full.odo, t:full.t } : null;
+  if (fuel.read && (!a || fuel.read.t > a.t)) a = { l:fuel.tank*fuel.read.pct/100, odo:fuel.read.odo, t:fuel.read.t };
+  if (!a) return null;
+  let l = a.l, at = a.odo;   // walk forward through part fills, never above a full tank
+  for (const f of fuel.fills) if (f.t > a.t && !f.full){ l = Math.min(fuel.tank, Math.max(0, l - Math.max(0, f.odo-at)/kml.v) + f.l); at = f.odo; }
+  return done(l - Math.max(0, odo.km-at)/kml.v, kml.real ? "Anggaran" : "Anggaran awal");
+  function done(x, src){ const L = clamp(x, 0, fuel.tank); return { l:L, frac:L/fuel.tank, range:L*kml.v, kml, src }; }
+}
+function renderFuel(){
+  const s = fuelState(), el = $("#fuelBig");
+  if (!s){
+    el.dataset.st = "unset"; fuelLow = false;
+    $("#fuelKm").textContent = !fuel.tank ? "Tekan untuk set" : !odo.set ? "Set odometer dulu" : "Rekod isi penuh dulu"; return;
+  }
+  const r = Math.floor(s.range/5)*5;
+  const low = s.range <= fuel.low;
+  el.dataset.st = low ? "low" : s.range <= fuel.low*2 ? "warn" : "ok";
+  $("#fuelKm").innerHTML = "~" + r.toLocaleString("en-US") + "<small>km lagi</small>";
+  $("#fuelBar").style.width = (s.frac*100).toFixed(1) + "%";
+  $("#fuelL").textContent = `${s.l.toFixed(1)} / ${fuel.tank} L · ${Math.round(s.frac*100)}%`;
+  $("#fuelSrc").textContent = `${s.src} · ${s.kml.v.toFixed(1)} km/L`;
+  if (low && !fuelLow){ fuelLow = true; if (!booting) notify(`Minyak rendah, baki lebih kurang ${r} km.`); }
+  else if (fuelLow && s.range > fuel.low + 10) fuelLow = false;
+}
+function renderFills(){
+  ["Tank","Kml","Low"].forEach(k => { const i = $("#f"+k); if (document.activeElement !== i) i.value = fuel[k.toLowerCase()] ?? ""; });
+  $("#fOdo").placeholder = odo.set ? String(Math.floor(odo.km)) : "wajib";
+  const legs = fuelLegs(), k = fuelKml(), paid = legs.slice(-5).filter(x => x.rm != null);
+  const perKm = paid.length ? paid.reduce((a,x)=>a+x.rm,0)/paid.reduce((a,x)=>a+x.d,0) : null;
+  $("#fStats").innerHTML = `<div class="stat"><div class="k">Purata</div><div class="v">${k.real ? k.v.toFixed(1) : "—"} <small>km/L</small></div></div>
+    <div class="stat"><div class="k">Kos</div><div class="v">${perKm != null ? (perKm*100).toFixed(1) : "—"} <small>sen/km</small></div></div>
+    <div class="stat"><div class="k">Rekod</div><div class="v">${fuel.fills.length}</div></div>`;
+  const ul = $("#fills");
+  if (!fuel.fills.length){ ul.innerHTML = `<li class="empty" style="border:0;background:none;padding:0;display:block">Belum ada rekod. Purata km/L sebenar keluar lepas dua kali isi penuh.</li>`; return; }
+  ul.innerHTML = [...fuel.fills].reverse().slice(0, 10).map(f => {
+    const g = legs.find(x => x.t === f.t);
+    const d = new Date(f.t).toLocaleDateString("ms-MY",{day:"numeric",month:"short",year:"2-digit"});
+    return `<li><div class="grow"><div class="t">${f.l.toFixed(2)} L${f.rm ? ` · RM${f.rm.toFixed(2)}` : ""}${f.full ? "" : ' <span class="s">(tak penuh)</span>'}</div>
+      <div class="s">${d} · ${km(f.odo)} km${g ? ` · ${g.k.toFixed(1)} km/L` : ""}</div></div><button class="iconbtn" data-fdel="${f.t}" aria-label="Padam rekod ${d}">×</button></li>`;
+  }).join("");
+}
+function fuelChanged(){ saveFuel(); renderFills(); renderFuel(); }
+[["fTank","tank",1,40],["fKml","kml",8,80],["fLow","low",10,200]].forEach(([id,k,lo,hi]) => $("#"+id).addEventListener("change", e => {
+  const v = parseFloat(e.target.value);
+  if (v >= lo && v <= hi) fuel[k] = v; else toast(`Masukkan nombor antara ${lo} dan ${hi}.`);
+  e.target.value = fuel[k] ?? ""; fuelChanged();
+}));
+$("#fNow").addEventListener("change", e => {
+  const p = parseFloat(e.target.value); e.target.value = ""; if (isNaN(p)) return;
+  if (!fuel.tank || !odo.set) return toast(!fuel.tank ? "Isi saiz tangki dulu." : "Isi odometer motor dulu.");
+  fuel.read = { pct:p, odo:odo.km, t:Date.now(), manual:true }; fuelChanged(); toast("Paras minyak disimpan.");
+});
+$("#fillForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const l = parseFloat($("#fL").value), rm = parseFloat($("#fRm").value), oi = parseFloat($("#fOdo").value), full = $("#fFull").checked;
+  if (!fuel.tank) return toast("Isi saiz tangki dulu.");
+  if (!(l > 0)) return toast("Masukkan berapa liter yang kau isi.");
+  if (l > fuel.tank*1.05) return toast(`${l} L lebih dari saiz tangki (${fuel.tank} L). Semak semula.`);
+  if (isNaN(oi) && !odo.set) return toast("Masukkan odometer motor.");
+  const last = fuel.fills[fuel.fills.length-1], at = isNaN(oi) ? odo.km : oi;
+  if (last && at < last.odo) return toast(`Odometer kurang dari isi sebelum ni (${km(last.odo)} km). Semak semula.`);
+  if (!isNaN(oi)) setOdo(oi);
+  fuel.fills.push({ t:Date.now(), odo:at, l, rm:rm > 0 ? rm : null, full }); if (fuel.fills.length > 60) fuel.fills.shift();
+  ["#fL","#fRm","#fOdo"].forEach(x => $(x).value = ""); $("#fFull").checked = true;
+  fuelChanged(); renderService(true); updateTrip();
+  const g = fuelLegs().find(x => x.t === fuel.fills[fuel.fills.length-1].t);
+  toast(g ? `Disimpan. Kali ni ${g.k.toFixed(1)} km/L.` : "Isi minyak disimpan.");
+});
+$("#fills").addEventListener("click", e => {
+  const b = e.target.closest("[data-fdel]"); if (!b) return;
+  if (!b.dataset.sure){ b.dataset.sure = "1"; b.textContent = "✓"; toast("Tekan sekali lagi untuk padam rekod ni."); setTimeout(() => { if (b.isConnected){ delete b.dataset.sure; b.textContent = "×"; } }, 4000); return; }
+  fuel.fills = fuel.fills.filter(f => f.t !== +b.dataset.fdel); fuelChanged();
+});
+$("#fuelBig").addEventListener("click", () => { showView("log"); (odo.set || !fuel.tank ? $("#fuelCard") : $("#odoForm")).scrollIntoView({block:"start"}); });
 
 /* ---------- odometer + service reminders ---------- */
 const SVC_DEF = [
@@ -1622,15 +1786,18 @@ $("#svcList").addEventListener("click", e => {
   s.last = odo.km; saveSvc(); renderService(true);
   toast(`${s.name} ditanda siap pada ${km(odo.km)} km.`);
 });
+function setOdo(v){
+  const first = !odo.set;
+  odo.km = v; odo.set = true; store.set("t250x_odo", odo);
+  if (first && svc.every(s => s.last === 0)){ svc.forEach(s => s.last = v); saveSvc(); toast("Odometer disimpan. Semua servis dianggap baru dibuat — ubah 'Terakhir buat pada' kalau tak betul.", 6500); }
+  else toast("Odometer dikemas kini.");
+}
 $("#odoForm").addEventListener("submit", e => {
   e.preventDefault();
   const v = parseFloat($("#odoIn").value);
   if (isNaN(v) || v < 0){ toast("Masukkan nombor km dari meter motor."); return; }
-  const first = !odo.set;
-  odo.km = v; odo.set = true; store.set("t250x_odo", odo); $("#odoIn").value = "";
-  if (first && svc.every(s => s.last === 0)){ svc.forEach(s => s.last = v); saveSvc(); toast("Odometer disimpan. Semua servis dianggap baru dibuat — ubah 'Terakhir buat pada' kalau tak betul.", 6500); }
-  else toast("Odometer dikemas kini.");
-  renderService(true); updateTrip();
+  setOdo(v); $("#odoIn").value = "";
+  renderService(true); renderFills(); updateTrip();
 });
 $("#odoBig").addEventListener("click", () => { showView("log"); $("#odoForm").scrollIntoView({block:"center"}); });
 window.addEventListener("pagehide", () => store.set("t250x_odo", odo));
@@ -1652,7 +1819,7 @@ booting = false;
 T250X.busy = () => mode === "ble" || (!!ride && mode !== "demo");
 T250X.onToast(toast);
 startDemo();
-renderEvents(); renderService(true); updateTrip(); updateRideStats();
+renderEvents(); renderService(true); renderFills(); updateTrip(); updateRideStats();
 wakeLock();
 // installed app: if real GPS was on last time, go straight back to it
 if (store.get("t250x_autogps", false)) startGps();
